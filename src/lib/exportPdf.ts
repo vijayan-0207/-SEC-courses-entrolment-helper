@@ -1,7 +1,8 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import type { CourseCategory, CourseStat, Enrollment, StudentProfile } from '../types/course';
-import { formatCategory } from '../data/courses';
+import { COURSE_MAP, formatCategory } from '../data/courses';
+import { SBC_FC_MAP } from '../data/sbcFc';
 import { getEnrollmentWindowInfo } from './studentLookup';
 
 interface ExportPdfParams {
@@ -157,26 +158,32 @@ export function exportEnrolledCoursesPdf({
 
   cursorY += 10;
 
-  const tableRows = sorted.map((item, idx) => [
-    String(idx + 1),
-    toPdfSafeText(item.courseCode),
-    toPdfSafeText(item.courseName),
-    toPdfSafeText(formatCategory(item.category as CourseCategory)),
-    String(item.credits),
-    String(statsMap[item.courseCode]?.enrolledCount ?? 0),
-  ]);
+  const tableRows = sorted.map((item, idx) => {
+    const catalogCourse = COURSE_MAP.get(item.courseCode);
+    const track = SBC_FC_MAP.get(item.courseCode) ?? '—';
+    const creditLabel = catalogCourse?.creditsKnown === false ? '—' : String(item.credits);
+    return [
+      String(idx + 1),
+      toPdfSafeText(item.courseCode),
+      toPdfSafeText(item.courseName),
+      track,
+      toPdfSafeText(formatCategory(item.category as CourseCategory)),
+      creditLabel,
+      String(statsMap[item.courseCode]?.enrolledCount ?? 0),
+    ];
+  });
 
   autoTable(doc, {
     startY: cursorY,
     margin: { left: marginX, right: marginX },
-    head: [['#', 'Code', 'Course Title', 'Category', 'Credits', 'Enrolled']],
+    head: [['#', 'Code', 'Course Title', 'Type', 'Category', 'Cr', 'Enrolled']],
     body: tableRows,
-    foot: [['', '', 'Total', `${sorted.length} courses`, String(totalCredits), '']],
+    foot: [['', '', 'Total', '', `${sorted.length} courses`, String(totalCredits), '']],
     theme: 'grid',
     styles: {
       font: 'helvetica',
-      fontSize: 8.5,
-      cellPadding: 6.5,
+      fontSize: 8.2,
+      cellPadding: 6,
       textColor: slate900,
       lineColor: slate200,
       lineWidth: 0.5,
@@ -186,21 +193,22 @@ export function exportEnrolledCoursesPdf({
       fillColor: cobalt,
       textColor: [255, 255, 255],
       fontStyle: 'bold',
-      fontSize: 8.5,
+      fontSize: 8.2,
     },
     footStyles: {
       fillColor: slate50,
       textColor: slate900,
       fontStyle: 'bold',
-      fontSize: 8.5,
+      fontSize: 8.2,
     },
     columnStyles: {
-      0: { cellWidth: 26, halign: 'center' },
-      1: { cellWidth: 68, fontStyle: 'bold' },
+      0: { cellWidth: 24, halign: 'center' },
+      1: { cellWidth: 62, fontStyle: 'bold' },
       2: { cellWidth: 'auto' },
-      3: { cellWidth: 118 },
-      4: { cellWidth: 46, halign: 'right' },
-      5: { cellWidth: 50, halign: 'right' },
+      3: { cellWidth: 36, halign: 'center', fontStyle: 'bold' },
+      4: { cellWidth: 96 },
+      5: { cellWidth: 34, halign: 'right' },
+      6: { cellWidth: 46, halign: 'right' },
     },
     alternateRowStyles: {
       fillColor: [252, 253, 255],
@@ -212,7 +220,7 @@ export function exportEnrolledCoursesPdf({
       doc.setFontSize(8);
       doc.setTextColor(...slate600);
       doc.text(
-        'CourseDesk · Live counts reflect verified student enrollments at export time.',
+        'CourseDesk · Powered by Craft Hub (crafthub.ai.studio)',
         marginX,
         pageHeight - 22,
       );

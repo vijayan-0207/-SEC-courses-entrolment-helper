@@ -36,6 +36,7 @@ import {
   getEnrollmentWindowInfo,
   type StudentAllocation,
 } from './lib/studentLookup';
+import { TRACK_TEXT_COLORS } from './data/sbcFc';
 import type {
   Course,
   CourseStat,
@@ -44,6 +45,7 @@ import type {
   SortDir,
   SortKey,
   StudentProfile,
+  TrackFilter,
   ViewTab,
 } from './types/course';
 import { Header } from './components/Header';
@@ -53,6 +55,7 @@ import { PopularView } from './components/PopularView';
 import { RegisterNumberModal } from './components/RegisterNumberModal';
 import { EnrollmentNotificationBar } from './components/EnrollmentNotificationBar';
 import { ReminderModal } from './components/ReminderModal';
+import { LoadingScreen } from './components/LoadingScreen';
 import {
   formatCountdown,
   getBrowserNotificationPermission,
@@ -104,6 +107,7 @@ export default function App() {
 
   // Catalog filters & sort
   const [searchQuery, setSearchQuery] = useState('');
+  const [trackFilter, setTrackFilter] = useState<TrackFilter>('ALL');
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
   const [creditsFilter, setCreditsFilter] = useState<string>('ALL');
   const [enrollmentFilter, setEnrollmentFilter] = useState<EnrollmentFilter>('all');
@@ -123,6 +127,14 @@ export default function App() {
   const [notificationBarOpen, setNotificationBarOpen] = useState(false);
   const [notificationBarIsTest, setNotificationBarIsTest] = useState(false);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  // Initial loading page (waits for auth ready + brief minimum display)
+  const [minSplashDone, setMinSplashDone] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setMinSplashDone(true), 850);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const showLoadingScreen = !authReady || !minSplashDone;
 
   // Drawer & Toast
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
@@ -389,12 +401,14 @@ export default function App() {
 
   const hasActiveFilters =
     searchQuery.trim() !== '' ||
+    trackFilter !== 'ALL' ||
     categoryFilter !== 'ALL' ||
     creditsFilter !== 'ALL' ||
     enrollmentFilter !== 'all';
 
   const resetFilters = () => {
     setSearchQuery('');
+    setTrackFilter('ALL');
     setCategoryFilter('ALL');
     setCreditsFilter('ALL');
     setEnrollmentFilter('all');
@@ -410,15 +424,27 @@ export default function App() {
         const matchName = course.name.toLowerCase().includes(q);
         const matchCat = course.category.toLowerCase().includes(q);
         const matchReq = course.req.toLowerCase().includes(q);
-        if (!matchCode && !matchName && !matchCat && !matchReq) {
+        const matchTrack = course.track?.toLowerCase().includes(q) ?? false;
+        if (!matchCode && !matchName && !matchCat && !matchReq && !matchTrack) {
           return false;
         }
+      }
+      if (trackFilter === 'SBC' && course.track !== 'SBC') {
+        return false;
+      }
+      if (trackFilter === 'FC' && course.track !== 'FC') {
+        return false;
+      }
+      if (trackFilter === 'SBC_OR_FC' && !course.track) {
+        return false;
       }
       if (categoryFilter !== 'ALL' && course.category !== categoryFilter) {
         return false;
       }
-      if (creditsFilter !== 'ALL' && course.credits !== Number(creditsFilter)) {
-        return false;
+      if (creditsFilter !== 'ALL') {
+        if (course.creditsKnown === false || course.credits !== Number(creditsFilter)) {
+          return false;
+        }
       }
       const enrolled = Boolean(userEnrollments[course.code]);
       const count = statsMap[course.code]?.enrolledCount ?? 0;
@@ -438,8 +464,18 @@ export default function App() {
         return a.code.localeCompare(b.code);
       }
       if (sortKey === 'credits') {
-        if (a.credits !== b.credits) {
-          return sortDir === 'asc' ? a.credits - b.credits : b.credits - a.credits;
+        const crA = a.creditsKnown === false ? -1 : a.credits;
+        const crB = b.creditsKnown === false ? -1 : b.credits;
+        if (crA !== crB) {
+          return sortDir === 'asc' ? crA - crB : crB - crA;
+        }
+        return a.code.localeCompare(b.code);
+      }
+      if (sortKey === 'track') {
+        const tA = a.track ?? 'ZZZ';
+        const tB = b.track ?? 'ZZZ';
+        if (tA !== tB) {
+          return sortDir === 'asc' ? tA.localeCompare(tB) : tB.localeCompare(tA);
         }
         return a.code.localeCompare(b.code);
       }
@@ -451,6 +487,7 @@ export default function App() {
     });
   }, [
     searchQuery,
+    trackFilter,
     categoryFilter,
     creditsFilter,
     enrollmentFilter,
@@ -549,6 +586,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
+      <LoadingScreen visible={showLoadingScreen} />
       <Header
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -739,6 +777,21 @@ export default function App() {
             )}
 
             <div className="flex flex-wrap items-center gap-2 self-start md:self-auto shrink-0">
+              {hasBatch && activeWinInfo && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const normalized = activeTrack.trim().toUpperCase();
+                    if (normalized === 'SBC') setTrackFilter('SBC');
+                    else if (normalized === 'FC') setTrackFilter('FC');
+                    else setTrackFilter('SBC_OR_FC');
+                    setActiveTab('catalog');
+                  }}
+                  className="min-h-[36px] px-3 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/70 dark:bg-indigo-950/40 hover:bg-indigo-100/80 dark:hover:bg-indigo-950/70 text-xs font-semibold text-indigo-700 dark:text-indigo-300 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  Show {activeWinInfo.trackShort} Courses
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setReminderModalOpen(true)}
@@ -799,13 +852,13 @@ export default function App() {
             {/* Search & filter toolbar */}
             <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
               <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-                <div className="md:col-span-4 relative">
+                <div className="md:col-span-3 relative">
                   <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search code, course name, or category..."
+                    placeholder="Search code, title, SBC/FC..."
                     aria-label="Search courses"
                     className="w-full h-10 pl-9 pr-8 text-sm rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-600 transition-colors"
                   />
@@ -821,7 +874,21 @@ export default function App() {
                   )}
                 </div>
 
-                <div className="md:col-span-3">
+                <div className="md:col-span-2">
+                  <select
+                    value={trackFilter}
+                    onChange={(e) => setTrackFilter(e.target.value as TrackFilter)}
+                    aria-label="Filter by SBC or FC type"
+                    className="w-full h-10 px-3 text-sm rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-600 cursor-pointer"
+                  >
+                    <option value="ALL">All Types</option>
+                    <option value="SBC">SBC Only</option>
+                    <option value="FC">FC Only</option>
+                    <option value="SBC_OR_FC">SBC &amp; FC List</option>
+                  </select>
+                </div>
+
+                <div className="md:col-span-2">
                   <select
                     value={categoryFilter}
                     onChange={(e) => setCategoryFilter(e.target.value)}
@@ -911,6 +978,16 @@ export default function App() {
                       <th className="py-3 px-4 whitespace-nowrap">
                         <button
                           type="button"
+                          onClick={() => handleSort('track')}
+                          className="inline-flex items-center gap-1.5 hover:text-blue-700 dark:hover:text-blue-400 cursor-pointer whitespace-nowrap"
+                        >
+                          Type
+                          {renderSortIcon('track')}
+                        </button>
+                      </th>
+                      <th className="py-3 px-4 whitespace-nowrap">
+                        <button
+                          type="button"
                           onClick={() => handleSort('category')}
                           className="inline-flex items-center gap-1.5 hover:text-blue-700 dark:hover:text-blue-400 cursor-pointer whitespace-nowrap"
                         >
@@ -974,13 +1051,24 @@ export default function App() {
                               {course.name}
                             </button>
                           </td>
+                          <td className="py-3 px-4 whitespace-nowrap text-xs font-bold">
+                            {course.track ? (
+                              <span className={TRACK_TEXT_COLORS[course.track]}>
+                                {course.track}
+                              </span>
+                            ) : (
+                              <span className="text-slate-400 dark:text-slate-600 font-normal">
+                                —
+                              </span>
+                            )}
+                          </td>
                           <td className="py-3 px-4 whitespace-nowrap text-xs font-medium">
                             <span className={CATEGORY_TEXT_COLORS[course.category]}>
-                              {formatCategory(course.category)}
+                              {course.creditsKnown === false ? '—' : formatCategory(course.category)}
                             </span>
                           </td>
                           <td className="py-3 px-4 text-right font-mono tabular-nums font-medium text-slate-800 dark:text-slate-200 whitespace-nowrap">
-                            {course.credits}
+                            {course.creditsKnown === false ? '—' : course.credits}
                           </td>
                           <td className="py-3 px-4 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
                             {reqCodes.length === 0 ? (
@@ -1125,11 +1213,18 @@ export default function App() {
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-mono font-semibold text-slate-600 dark:text-slate-400">
+                        <span className="font-mono font-semibold text-slate-600 dark:text-slate-400 inline-flex items-center gap-2">
                           {course.code}
+                          {course.track && (
+                            <span className={`font-sans font-bold ${TRACK_TEXT_COLORS[course.track]}`}>
+                              {course.track}
+                            </span>
+                          )}
                         </span>
                         <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                          {course.credits} {course.credits === 1 ? 'cr' : 'crs'}
+                          {course.creditsKnown === false
+                            ? '— cr'
+                            : `${course.credits} ${course.credits === 1 ? 'cr' : 'crs'}`}
                         </span>
                       </div>
                       <button
@@ -1140,7 +1235,7 @@ export default function App() {
                         {course.name}
                       </button>
                       <p className={`mt-1 text-xs font-medium ${CATEGORY_TEXT_COLORS[course.category]}`}>
-                        {formatCategory(course.category)}
+                        {course.creditsKnown === false ? 'Term-1 SBC / FC List' : formatCategory(course.category)}
                       </p>
                       <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
                         <span className="text-xs text-slate-600 dark:text-slate-400">
@@ -1182,8 +1277,29 @@ export default function App() {
 
       <footer className="no-print border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-          <span>CourseDesk · College Course Registration</span>
-          <span>Live counts reflect verified student enrollments only. No personal emails are displayed publicly.</span>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>CourseDesk · College Course Registration</span>
+            <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
+              ·
+            </span>
+            <span>
+              Powered by{' '}
+              <span className="font-semibold text-slate-700 dark:text-slate-200">
+                Craft Hub
+              </span>{' '}
+              (
+              <a
+                href="https://crafthub.ai.studio"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-mono text-blue-700 dark:text-blue-400 hover:underline"
+              >
+                crafthub.ai.studio
+              </a>
+              )
+            </span>
+          </div>
+          <span>Live counts reflect verified student enrollments only.</span>
         </div>
       </footer>
 

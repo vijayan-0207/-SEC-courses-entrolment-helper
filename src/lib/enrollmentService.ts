@@ -47,7 +47,7 @@ export function subscribeCourseStats(
   const q = query(
     collection(db, COURSE_STATS_COLLECTION),
     where('enrolledCount', '>=', 0),
-    limit(250),
+    limit(500),
   );
 
   return onSnapshot(
@@ -90,7 +90,7 @@ export function subscribeUserEnrollments(
   const q = query(
     collection(db, ENROLLMENTS_COLLECTION),
     where('userId', '==', userId),
-    limit(250),
+    limit(500),
   );
 
   return onSnapshot(

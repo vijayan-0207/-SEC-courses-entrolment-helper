@@ -9,12 +9,16 @@ export type CourseCategory =
   | 'EMPLOYABILITY ENHANCEMENT COURSES'
   | 'OTHERS';
 
+export type CourseTrack = 'SBC' | 'FC';
+
 export interface Course {
   code: string;
   name: string;
   category: CourseCategory;
   credits: number;
   req: string;
+  track?: CourseTrack;
+  creditsKnown?: boolean;
 }
 
 export interface CourseStat {
@@ -47,8 +51,10 @@ export interface StudentProfile {
 
 export type ViewTab = 'catalog' | 'enrolled' | 'popular';
 
-export type SortKey = 'code' | 'name' | 'category' | 'credits' | 'enrolled';
+export type SortKey = 'code' | 'name' | 'category' | 'track' | 'credits' | 'enrolled';
 
 export type SortDir = 'asc' | 'desc';
 
 export type EnrollmentFilter = 'all' | 'enrolled' | 'not_enrolled' | 'has_students';
+
+export type TrackFilter = 'ALL' | 'SBC' | 'FC' | 'SBC_OR_FC';

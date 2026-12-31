@@ -7,6 +7,7 @@ import {
   formatCategory,
   parseRequisiteCodes,
 } from '../data/courses';
+import { TRACK_TEXT_COLORS } from '../data/sbcFc';
 
 interface CourseDrawerProps {
   course: Course | null;
@@ -61,10 +62,20 @@ export function CourseDrawer({
         <div className="p-6">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <div className="flex items-center gap-2 text-xs font-medium">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
                 <span className="font-mono text-slate-600 dark:text-slate-400">
                   {course.code}
                 </span>
+                {course.track && (
+                  <>
+                    <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
+                      ·
+                    </span>
+                    <span className={`font-bold ${TRACK_TEXT_COLORS[course.track]}`}>
+                      {course.track}
+                    </span>
+                  </>
+                )}
                 <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                   ·
                 </span>
@@ -90,10 +101,18 @@ export function CourseDrawer({
             <div>
               <p className="text-xs text-slate-500 dark:text-slate-400">Credit weight</p>
               <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white">
-                {course.credits}
-                <span className="ml-1.5 text-sm font-sans font-normal text-slate-500 dark:text-slate-400">
-                  {course.credits === 1 ? 'credit' : 'credits'}
-                </span>
+                {course.creditsKnown === false ? (
+                  <span className="text-base font-sans font-medium text-slate-500 dark:text-slate-400">
+                    Not listed
+                  </span>
+                ) : (
+                  <>
+                    {course.credits}
+                    <span className="ml-1.5 text-sm font-sans font-normal text-slate-500 dark:text-slate-400">
+                      {course.credits === 1 ? 'credit' : 'credits'}
+                    </span>
+                  </>
+                )}
               </p>
             </div>
             <div>
@@ -170,13 +189,31 @@ export function CourseDrawer({
             )}
           </div>
 
-          <div className="mt-6">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-              Category track
-            </h3>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-              {course.category}
-            </p>
+          <div className="mt-6 grid grid-cols-2 gap-4">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                Category track
+              </h3>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                {course.creditsKnown === false ? 'Not listed in catalog sheet' : course.category}
+              </p>
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                Term-1 Type
+              </h3>
+              <p
+                className={`mt-1 text-sm font-semibold ${
+                  course.track ? TRACK_TEXT_COLORS[course.track] : 'text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                {course.track === 'SBC'
+                  ? 'SBC (Skill Based)'
+                  : course.track === 'FC'
+                  ? 'FC (Foundation)'
+                  : '—'}
+              </p>
+            </div>
           </div>
         </div>
 

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Check, Plus, Loader2, Users } from 'lucide-react';
 import type { Course, CourseStat, Enrollment } from '../types/course';
 import { COURSES, CATEGORY_TEXT_COLORS, formatCategory } from '../data/courses';
+import { TRACK_TEXT_COLORS } from '../data/sbcFc';
 
 interface PopularViewProps {
   statsMap: Record<string, CourseStat>;
@@ -125,7 +126,7 @@ export function PopularView({
               onClick={() => setOnlyActive(false)}
               className="mt-5 min-h-[40px] px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
-              Show All 133 Courses
+              Show All {COURSES.length} Courses
             </button>
           </div>
         ) : (
@@ -149,6 +150,16 @@ export function PopularView({
                         <span className="font-mono font-semibold text-slate-600 dark:text-slate-400">
                           {course.code}
                         </span>
+                        {course.track && (
+                          <>
+                            <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
+                              ·
+                            </span>
+                            <span className={`font-bold ${TRACK_TEXT_COLORS[course.track]}`}>
+                              {course.track}
+                            </span>
+                          </>
+                        )}
                         <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                           ·
                         </span>
@@ -159,7 +170,7 @@ export function PopularView({
                           ·
                         </span>
                         <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                          {course.credits} cr
+                          {course.creditsKnown === false ? '— cr' : `${course.credits} cr`}
                         </span>
                       </div>
                       <button

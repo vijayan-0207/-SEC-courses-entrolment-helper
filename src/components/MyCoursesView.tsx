@@ -33,6 +33,7 @@ import {
 } from '../lib/enrollmentService';
 import { exportEnrolledCoursesPdf } from '../lib/exportPdf';
 import { getEnrollmentWindowInfo } from '../lib/studentLookup';
+import { SBC_FC_MAP, TRACK_TEXT_COLORS } from '../data/sbcFc';
 
 interface MyCoursesViewProps {
   user: User | null;
@@ -294,6 +295,7 @@ export function MyCoursesView({
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
                   {sortedEnrollments.map((item) => {
                     const catalogCourse = COURSE_MAP.get(item.courseCode);
+                    const track = SBC_FC_MAP.get(item.courseCode);
                     const count = statsMap[item.courseCode]?.enrolledCount ?? 0;
                     const busy = mutatingCodes.has(item.courseCode);
                     const cat = item.category as CourseCategory;
@@ -303,7 +305,12 @@ export function MyCoursesView({
                         className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
                       >
                         <td className="py-3 px-4 font-mono text-xs font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                          {item.courseCode}
+                          <span>{item.courseCode}</span>
+                          {track && (
+                            <span className={`ml-2 font-sans font-bold ${TRACK_TEXT_COLORS[track]}`}>
+                              {track}
+                            </span>
+                          )}
                         </td>
                         <td className="py-3 px-4">
                           {catalogCourse ? (
@@ -326,7 +333,7 @@ export function MyCoursesView({
                           </span>
                         </td>
                         <td className="py-3 px-4 text-right font-mono tabular-nums font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap">
-                          {item.credits}
+                          {catalogCourse?.creditsKnown === false ? '—' : item.credits}
                         </td>
                         <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-600 dark:text-slate-300 whitespace-nowrap">
                           {count}

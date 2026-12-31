@@ -1,9 +1,10 @@
 import type { Course, CourseCategory } from '../types/course';
+import { SBC_FC_ENTRIES, SBC_FC_MAP } from './sbcFc';
 
 /**
- * Complete college course catalog extracted from the attached HTML catalog file.
+ * Base college course catalog extracted from the attached HTML catalog file (133 courses with credits & requisites).
  */
-export const COURSES: Course[] = [
+const BASE_COURSES: Course[] = [
   { code: '19EN108', name: 'Fundamentals of Professional Communication', category: 'OPEN ELECTIVE', credits: 1, req: '-' },
   { code: 'ECA-M', name: 'Mentor Meet', category: 'OTHERS', credits: 0, req: '-' },
   { code: '22HS102', name: 'தமிழரும் தொழில்நுட்பமும்/ Tamils and Technology', category: 'HUMANITIES AND SCIENCES', credits: 1, req: '-' },
@@ -139,6 +140,29 @@ export const COURSES: Course[] = [
   { code: '19AG854', name: 'Principles of Agricultural Engineering', category: 'OPEN ELECTIVE', credits: 2, req: '-' },
 ];
 
+const BASE_CODE_SET = new Set(BASE_COURSES.map((c) => c.code));
+
+/**
+ * Unified catalog combining the original 133-course HTML catalog (with exact credits/requisites)
+ * and the official 204-course SBC/FC classification list (preserving SBC/FC track on every match).
+ */
+export const COURSES: Course[] = [
+  ...BASE_COURSES.map((course) => ({
+    ...course,
+    track: SBC_FC_MAP.get(course.code),
+    creditsKnown: true,
+  })),
+  ...SBC_FC_ENTRIES.filter((entry) => !BASE_CODE_SET.has(entry.code)).map((entry) => ({
+    code: entry.code,
+    name: entry.name,
+    category: 'OTHERS' as CourseCategory,
+    credits: 0,
+    req: '-',
+    track: entry.track,
+    creditsKnown: false,
+  })),
+];
+
 export const COURSE_MAP: Map<string, Course> = new Map(
   COURSES.map((course) => [course.code, course]),
 );
@@ -148,7 +172,7 @@ export const ALL_CATEGORIES: CourseCategory[] = Array.from(
 ).sort() as CourseCategory[];
 
 export const ALL_CREDIT_OPTIONS: number[] = Array.from(
-  new Set(COURSES.map((c) => c.credits)),
+  new Set(COURSES.filter((c) => c.creditsKnown !== false).map((c) => c.credits)),
 ).sort((a, b) => a - b);
 
 export const CATEGORY_LABELS: Record<CourseCategory, string> = {
