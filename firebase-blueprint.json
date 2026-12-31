@@ -1,0 +1,140 @@
+{
+  "entities": {
+    "CourseStat": {
+      "title": "CourseStat",
+      "description": "Public aggregate enrollment counter for a single college course. Contains zero personally identifiable information.",
+      "type": "object",
+      "properties": {
+        "courseCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20,
+          "pattern": "^[A-Za-z0-9\\-]+$",
+          "description": "Official course code from the college catalog."
+        },
+        "enrolledCount": {
+          "type": "integer",
+          "description": "Total number of distinct verified students currently enrolled in the course (>= 0)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last enrollment or drop mutation."
+        }
+      },
+      "required": ["courseCode", "enrolledCount", "updatedAt"]
+    },
+    "Enrollment": {
+      "title": "Enrollment",
+      "description": "Private enrollment record tying one authenticated student to one course. Document ID must be {userId}_{courseCode}.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the enrolled student."
+        },
+        "courseCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20,
+          "pattern": "^[A-Za-z0-9\\-]+$",
+          "description": "Official course code from the college catalog."
+        },
+        "courseName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Course title captured at enrollment time."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Course category track."
+        },
+        "credits": {
+          "type": "integer",
+          "description": "Course credit weight (0 to 12)."
+        },
+        "enrolledAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the student enrolled."
+        }
+      },
+      "required": ["userId", "courseCode", "courseName", "category", "credits", "enrolledAt"]
+    },
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Private academic registration and batch allocation metadata for the authenticated student. No email or phone stored.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the student."
+        },
+        "rollNumber": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "College register or roll number."
+        },
+        "studentName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Student full name matched from the batch allocation list."
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Academic department."
+        },
+        "semester": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Current semester or term label."
+        },
+        "year": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Year of study matched from the batch list (e.g. I Year, II Year, III Year)."
+        },
+        "batch": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Assigned enrollment batch (e.g. Batch-1, Batch-2)."
+        },
+        "termType": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Assigned Term-1 track (SBC, FC, or SBC & FC)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last profile update."
+        }
+      },
+      "required": ["userId", "rollNumber", "studentName", "department", "semester", "year", "batch", "termType", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/courseStats/{courseCode}": {
+      "schema": { "$ref": "#/entities/CourseStat" },
+      "description": "Public aggregate enrollment counts per course code, readable by all visitors and atomically updated alongside student enrollments."
+    },
+    "/enrollments/{enrollmentId}": {
+      "schema": { "$ref": "#/entities/Enrollment" },
+      "description": "Private per-student course enrollment records keyed by {userId}_{courseCode}."
+    },
+    "/studentProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Private academic registration metadata belonging strictly to the owning student."
+    }
+  }
+}

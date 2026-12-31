@@ -1,0 +1,232 @@
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import type { CourseCategory, CourseStat, Enrollment, StudentProfile } from '../types/course';
+import { formatCategory } from '../data/courses';
+import { getEnrollmentWindowInfo } from './studentLookup';
+
+interface ExportPdfParams {
+  enrollments: Enrollment[];
+  statsMap: Record<string, CourseStat>;
+  studentProfile: StudentProfile | null;
+  fallbackDisplayName?: string;
+}
+
+/**
+ * Standard Helvetica in jsPDF only supports Latin-1 glyphs cleanly.
+ * Bilingual Tamil/English course titles already contain an English title after "/".
+ */
+function toPdfSafeText(value: string): string {
+  const hasNonLatin1 = /[^\u0000-\u00FF]/.test(value);
+  if (!hasNonLatin1) return value;
+  const slashIdx = value.indexOf('/');
+  if (slashIdx !== -1) {
+    const englishPart = value.slice(slashIdx + 1).trim();
+    if (englishPart && !/[^\u0000-\u00FF]/.test(englishPart)) {
+      return englishPart;
+    }
+  }
+  return value.replace(/[^\u0020-\u007E]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+export function exportEnrolledCoursesPdf({
+  enrollments,
+  statsMap,
+  studentProfile,
+  fallbackDisplayName,
+}: ExportPdfParams): void {
+  const doc = new jsPDF({
+    orientation: 'portrait',
+    unit: 'pt',
+    format: 'a4',
+  });
+
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const marginX = 40;
+  const cobalt: [number, number, number] = [29, 78, 216]; // blue-700
+  const slate900: [number, number, number] = [15, 23, 42];
+  const slate600: [number, number, number] = [71, 85, 105];
+  const slate200: [number, number, number] = [226, 232, 240];
+  const slate50: [number, number, number] = [248, 250, 252];
+
+  // Top cobalt header band
+  doc.setFillColor(...cobalt);
+  doc.rect(0, 0, pageWidth, 72, 'F');
+
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(18);
+  doc.text('CourseDesk', marginX, 34);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.text('Enrolled Courses Summary · Even 2026-27 Term-1', marginX, 52);
+
+  const generatedDate = new Date().toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+  doc.setFontSize(9);
+  doc.text(`Generated: ${generatedDate}`, pageWidth - marginX, 52, { align: 'right' });
+
+  // Student details card
+  let cursorY = 92;
+  const cardWidth = pageWidth - marginX * 2;
+  const studentName = toPdfSafeText(
+    studentProfile?.studentName || fallbackDisplayName || '—',
+  );
+  const regnNo = toPdfSafeText(studentProfile?.rollNumber || 'Not linked');
+  const dept = toPdfSafeText(studentProfile?.department || '—');
+  const year = toPdfSafeText(studentProfile?.year || '—');
+  const batch = toPdfSafeText(studentProfile?.batch || '—');
+  const termType = toPdfSafeText(studentProfile?.termType || '—');
+  const semester = toPdfSafeText(studentProfile?.semester || 'Even 2026-27 Term-1');
+
+  const hasBatch = Boolean(studentProfile?.batch);
+  const cardHeight = hasBatch ? 104 : 82;
+
+  doc.setFillColor(...slate50);
+  doc.setDrawColor(...slate200);
+  doc.roundedRect(marginX, cursorY, cardWidth, cardHeight, 6, 6, 'FD');
+
+  doc.setTextColor(...slate900);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.5);
+  doc.text('STUDENT DETAILS', marginX + 14, cursorY + 19);
+
+  const col1X = marginX + 14;
+  const col2X = marginX + cardWidth / 2 + 10;
+
+  const drawField = (label: string, value: string, x: number, y: number) => {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(...slate600);
+    doc.text(label, x, y);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.5);
+    doc.setTextColor(...slate900);
+    doc.text(value || '—', x, y + 12);
+  };
+
+  drawField('Student Name', studentName, col1X, cursorY + 34);
+  drawField('Register Number', regnNo, col2X, cursorY + 34);
+  drawField('Year & Department', `${year} · ${dept}`, col1X, cursorY + 60);
+  drawField(
+    'Batch / Term-1 Track',
+    hasBatch ? `${batch} (${termType})` : semester,
+    col2X,
+    cursorY + 60,
+  );
+
+  if (hasBatch && studentProfile) {
+    const winInfo = getEnrollmentWindowInfo(
+      studentProfile.batch,
+      studentProfile.termType,
+      studentProfile.year,
+    );
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(...slate600);
+    doc.text(
+      `Enrollment Window: ${winInfo.startHeadline}`,
+      col1X,
+      cursorY + 92,
+    );
+  }
+
+  cursorY += cardHeight + 20;
+
+  // Summary strip before table
+  const sorted = [...enrollments].sort((a, b) => a.courseCode.localeCompare(b.courseCode));
+  const totalCredits = sorted.reduce((sum, c) => sum + c.credits, 0);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(...slate900);
+  doc.text('Selected Courses', marginX, cursorY);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  doc.setTextColor(...slate600);
+  doc.text(
+    `${sorted.length} ${sorted.length === 1 ? 'course' : 'courses'}  |  ${totalCredits} total credits`,
+    pageWidth - marginX,
+    cursorY,
+    { align: 'right' },
+  );
+
+  cursorY += 10;
+
+  const tableRows = sorted.map((item, idx) => [
+    String(idx + 1),
+    toPdfSafeText(item.courseCode),
+    toPdfSafeText(item.courseName),
+    toPdfSafeText(formatCategory(item.category as CourseCategory)),
+    String(item.credits),
+    String(statsMap[item.courseCode]?.enrolledCount ?? 0),
+  ]);
+
+  autoTable(doc, {
+    startY: cursorY,
+    margin: { left: marginX, right: marginX },
+    head: [['#', 'Code', 'Course Title', 'Category', 'Credits', 'Enrolled']],
+    body: tableRows,
+    foot: [['', '', 'Total', `${sorted.length} courses`, String(totalCredits), '']],
+    theme: 'grid',
+    styles: {
+      font: 'helvetica',
+      fontSize: 8.5,
+      cellPadding: 6.5,
+      textColor: slate900,
+      lineColor: slate200,
+      lineWidth: 0.5,
+      valign: 'middle',
+    },
+    headStyles: {
+      fillColor: cobalt,
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      fontSize: 8.5,
+    },
+    footStyles: {
+      fillColor: slate50,
+      textColor: slate900,
+      fontStyle: 'bold',
+      fontSize: 8.5,
+    },
+    columnStyles: {
+      0: { cellWidth: 26, halign: 'center' },
+      1: { cellWidth: 68, fontStyle: 'bold' },
+      2: { cellWidth: 'auto' },
+      3: { cellWidth: 118 },
+      4: { cellWidth: 46, halign: 'right' },
+      5: { cellWidth: 50, halign: 'right' },
+    },
+    alternateRowStyles: {
+      fillColor: [252, 253, 255],
+    },
+    didDrawPage: (data) => {
+      const pageCount = doc.getNumberOfPages();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(...slate600);
+      doc.text(
+        'CourseDesk · Live counts reflect verified student enrollments at export time.',
+        marginX,
+        pageHeight - 22,
+      );
+      doc.text(
+        `Page ${data.pageNumber} of ${pageCount}`,
+        pageWidth - marginX,
+        pageHeight - 22,
+        { align: 'right' },
+      );
+    },
+  });
+
+  const safeRegn = (studentProfile?.rollNumber || 'summary')
+    .trim()
+    .replace(/[^A-Za-z0-9_-]/g, '');
+  doc.save(`enrolled-courses-${safeRegn || 'summary'}.pdf`);
+}

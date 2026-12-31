@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Course Catalog — Credits &amp; Category</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Configure Tailwind for class-based dark mode -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <!-- Load Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    /* Smooth theme transitions */
+    body {
+      font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    }
+    .table-container::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .table-container::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .table-container::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+    .table-container::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.6);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+  <!-- Main Wrapper -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Course Catalog
+        </h1>
+        <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
+          Interactive directory of courses highlighting <span class="font-medium text-indigo-600 dark:text-indigo-400">Category</span>, <span class="font-medium text-indigo-600 dark:text-indigo-400">Credits</span>, and requisites.
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <!-- Quick Sort Credits Desc Button -->
+        <button
+          id="sortCreditsDescBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer"
+          title="Sort by Credits (High to Low)"
+        >
+          <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12" />
+          </svg>
+          Credits: High → Low
+        </button>
+
+        <!-- Theme Toggle Button -->
+        <button
+          id="themeToggle"
+          type="button"
+          aria-label="Toggle Dark Mode"
+          class="inline-flex items-center justify-center p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer"
+        >
+          <!-- Sun icon (shown in dark mode) -->
+          <svg id="sunIcon" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <!-- Moon icon (shown in light mode) -->
+          <svg id="moonIcon" class="w-4 h-4 block dark:hidden text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Summary Stats Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+      <!-- Total Courses -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Courses</div>
+        <div id="statTotal" class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">0</div>
+        <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">In catalog</div>
+      </div>
+
+      <!-- Unique Categories -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Unique Categories</div>
+        <div id="statCategories" class="text-2xl sm:text-3xl font-bold text-indigo-600 dark:text-indigo-400 mt-1">0</div>
+        <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Across all tracks</div>
+      </div>
+
+      <!-- Filtered Count -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Filtered Count</div>
+        <div id="statFiltered" class="text-2xl sm:text-3xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">0</div>
+        <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Matching current view</div>
+      </div>
+
+      <!-- Total Credits in View -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Credits in View</div>
+        <div id="statCredits" class="text-2xl sm:text-3xl font-bold text-amber-600 dark:text-amber-400 mt-1">0</div>
+        <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Sum of filtered credits</div>
+      </div>
+    </section>
+
+    <!-- Search & Filters Bar -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm mb-6">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+        <!-- Search Input -->
+        <div class="md:col-span-5 relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
+          </svg>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Search by Course Code, Name, or Category..."
+            class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition"
+          />
+        </div>
+
+        <!-- Category Dropdown -->
+        <div class="md:col-span-3">
+          <select
+            id="categoryFilter"
+            class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition cursor-pointer"
+          >
+            <option value="ALL">All Categories</option>
+          </select>
+        </div>
+
+        <!-- Credits Dropdown -->
+        <div class="md:col-span-2">
+          <select
+            id="creditsFilter"
+            class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition cursor-pointer"
+          >
+            <option value="ALL">All Credits</option>
+            <option value="0">0 Credits</option>
+            <option value="1">1 Credit</option>
+            <option value="2">2 Credits</option>
+            <option value="3">3 Credits</option>
+            <option value="4">4 Credits</option>
+            <option value="5">5 Credits</option>
+            <option value="6">6 Credits</option>
+            <option value="8">8 Credits</option>
+          </select>
+        </div>
+
+        <!-- Reset Button -->
+        <div class="md:col-span-2 flex justify-end">
+          <button
+            id="resetBtn"
+            type="button"
+            class="w-full md:w-auto px-4 py-2.5 text-sm font-medium rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer"
+          >
+            Reset Filters
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Course Table -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+      <div class="table-container overflow-x-auto max-h-[65vh]">
+        <table class="w-full text-left border-collapse">
+          <thead class="sticky top-0 z-10 bg-slate-50 dark:bg-slate-800/95 backdrop-blur border-b border-slate-200 dark:border-slate-700 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+            <tr>
+              <th data-sort="code" class="py-3.5 px-4 sm:px-5 cursor-pointer select-none hover:text-indigo-600 dark:hover:text-indigo-400 transition whitespace-nowrap">
+                <div class="inline-flex items-center gap-1.5">
+                  Course Code
+                  <span class="sort-indicator text-slate-400" id="sort-code">↕</span>
+                </div>
+              </th>
+              <th data-sort="name" class="py-3.5 px-4 sm:px-5 cursor-pointer select-none hover:text-indigo-600 dark:hover:text-indigo-400 transition">
+                <div class="inline-flex items-center gap-1.5">
+                  Course Name
+                  <span class="sort-indicator text-slate-400" id="sort-name">↕</span>
+                </div>
+              </th>
+              <th data-sort="category" class="py-3.5 px-4 sm:px-5 cursor-pointer select-none hover:text-indigo-600 dark:hover:text-indigo-400 transition whitespace-nowrap">
+                <div class="inline-flex items-center gap-1.5">
+                  Category
+                  <span class="sort-indicator text-slate-400" id="sort-category">↕</span>
+                </div>
+              </th>
+              <th data-sort="credits" class="py-3.5 px-4 sm:px-5 cursor-pointer select-none hover:text-indigo-600 dark:hover:text-indigo-400 transition text-center whitespace-nowrap">
+                <div class="inline-flex items-center justify-center gap-1.5">
+                  Credits
+                  <span class="sort-indicator text-slate-400" id="sort-credits">↕</span>
+                </div>
+              </th>
+              <th data-sort="req" class="py-3.5 px-4 sm:px-5 cursor-pointer select-none hover:text-indigo-600 dark:hover:text-indigo-400 transition whitespace-nowrap">
+                <div class="inline-flex items-center gap-1.5">
+                  Requisites
+                  <span class="sort-indicator text-slate-400" id="sort-req">↕</span>
+                </div>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="courseTableBody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+            <!-- Rows injected via JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="hidden py-14 px-6 text-center">
+        <div class="text-slate-400 dark:text-slate-500 text-sm font-medium">
+          No courses match your current search or filters.
+        </div>
+        <button
+          id="emptyResetBtn"
+          type="button"
+          class="mt-3 px-4 py-2 text-xs font-medium rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition cursor-pointer"
+        >
+          Clear Filters
+        </button>
+      </div>
+
+      <!-- Table Footer -->
+      <div class="px-4 sm:px-5 py-3 bg-slate-50/70 dark:bg-slate-800/50 border-t border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+        <span id="footerSummary">Showing 0 courses</span>
+        <span>Tip: Click any column header to sort ascending/descending</span>
+      </div>
+    </section>
+  </div>
+
+  <!-- Course Data & Application Logic -->
+  <script>
+    /**
+     * Complete course list structured with:
+     * code, name, category, credits, req (requisites / SBC/FC info)
+     */
+    const COURSES = [
+      { code: "19EN108", name: "Fundamentals of Professional Communication", category: "OPEN ELECTIVE", credits: 1, req: "-" },
+      { code: "ECA-M", name: "Mentor Meet", category: "OTHERS", credits: 0, req: "-" },
+      { code: "22HS102", name: "தமிழரும் தொழில்நுட்பமும்/ Tamils and Technology", category: "HUMANITIES AND SCIENCES", credits: 1, req: "-" },
+      { code: "22HS101", name: "தமிழர் மரபு/ Heritage of Tamils", category: "HUMANITIES AND SCIENCES", credits: 1, req: "-" },
+      { code: "19TD611", name: "Japanese Language Proficiency Test N4", category: "OPEN ELECTIVE", credits: 2, req: "-" },
+      { code: "19TD610", name: "Japanese Language Proficiency Test N5", category: "OPEN ELECTIVE", credits: 2, req: "-" },
+      { code: "19TD609", name: "Abroad Studies Entry Preparation", category: "OPEN ELECTIVE", credits: 2, req: "-" },
+      { code: "19TD608", name: "Prompt Engineering", category: "OPEN ELECTIVE", credits: 2, req: "-" },
+      { code: "19TD607", name: "Art of Film Making", category: "OPEN ELECTIVE", credits: 2, req: "-" },
+      { code: "19TD606", name: "German Language A2", category: "OPEN ELECTIVE", credits: 3, req: "h: 19TD605, SH5605" },
+      { code: "19TD605", name: "German Language A1", category: "OPEN ELECTIVE", credits: 3, req: "-" },
+      { code: "19TD604", name: "Japanese Language N4", category: "OPEN ELECTIVE", credits: 3, req: "h: 19TD603, SH5603" },
+      { code: "19TD603", name: "Japanese Language N5", category: "OPEN ELECTIVE", credits: 3, req: "-" },
+      { code: "19TD602", name: "French Language A2", category: "OPEN ELECTIVE", credits: 3, req: "h: 19TD601, SH5601" },
+      { code: "19TD601", name: "French Language A1", category: "OPEN ELECTIVE", credits: 3, req: "-" },
+      { code: "19PH814", name: "Physics for Quantum Computing", category: "BASIC SCIENCES", credits: 3, req: "-" },
+      { code: "19PH604", name: "Physics of AI Computing Systems", category: "OPEN ELECTIVE", credits: 3, req: "-" },
+      { code: "19PH603", name: "Energy and Environmental Physics", category: "OPEN ELECTIVE", credits: 3, req: "-" },
+      { code: "19PH602", name: "NanoPhotonics: Physics, Fabrication and Technologies", category: "OPEN ELECTIVE", credits: 3, req: "-" },
+      { code: "19PH601", name: "Instrumentation and Applied Physics in Engineering", category: "OPEN ELECTIVE", credits: 3, req: "-" },
+      { code: "19MS156", name: "Human Resource Management and Team Building", category: "HUMANITIES AND SCIENCES", credits: 3, req: "-" },
+      { code: "19MS155", name: "Stock Market and Company Operations", category: "HUMANITIES AND SCIENCES", credits: 3, req: "-" },
+      { code: "19MS154", name: "Basic Financial Accounting", category: "HUMANITIES AND SCIENCES", credits: 3, req: "-" },
+      { code: "19ME610", name: "Understanding Incubation and Entrepreneurship", category: "OPEN ELECTIVE", credits: 3, req: "-" },
+      { code: "19ME563", name: "Automotive Engineering", category: "OPEN ELECTIVE", credits: 3, req: "-" },
+      { code: "19ME533", name: "3D Printing Processes", category: "OPEN ELECTIVE", credits: 4, req: "-" },
+      { code: "19ME531", name: "Intellectual Property Rights", category: "OPEN ELECTIVE", credits: 3, req: "-" },
+      { code: "19ME529", name: "Process Planning and Cost Estimation", category: "OPEN ELECTIVE", credits: 3, req: "-" },
+      { code: "19MC812", name: "Internship", category: "MANDATORY COURSES", credits: 2, req: "-" },
+      { code: "19MC811", name: "Entrepreneurship", category: "MANDATORY COURSES", credits: 2, req: "-" },
+      { code: "19MC810", name: "Constitutionalism and Artificial Intelligence Policies in India", category: "MANDATORY COURSES", credits: 1, req: "-" },
+      { code: "19MC809", name: "Youth Red Cross", category: "MANDATORY COURSES", credits: 0, req: "-" },
+      { code: "19MC808", name: "National Sports Organization", category: "MANDATORY COURSES", credits: 0, req: "-" },
+      { code: "19MC807", name: "National Service Scheme", category: "MANDATORY COURSES", credits: 0, req: "-" },
+      { code: "19MA602", name: "Statistics for Engineers", category: "OPEN ELECTIVE", credits: 3, req: "-" },
+      { code: "19MA601", name: "Resource Management Techniques", category: "OPEN ELECTIVE", credits: 3, req: "-" },
+      { code: "19MA222", name: "Probability and Queueing Models", category: "BASIC SCIENCES", credits: 4, req: "-" },
+      { code: "19MA221", name: "Linear Algebra Laboratory", category: "PROFESSIONAL ELECTIVE", credits: 2, req: "-" },
+      { code: "19MA220", name: "Mathematics for Artificial Intelligence", category: "PROFESSIONAL ELECTIVE", credits: 4, req: "-" },
+      { code: "19MA212", name: "Algebra and Number Theory", category: "BASIC SCIENCES", credits: 4, req: "h: SH2201, 19MA201" },
+      { code: "19MA211", name: "Statistics and Numerical Methods", category: "PROFESSIONAL ELECTIVE", credits: 4, req: "-" },
+      { code: "19MA206", name: "Logic and Combinatorics", category: "BASIC SCIENCES", credits: 4, req: "h: SH2201, 19MA201" },
+      { code: "19MA201", name: "Calculus and Matrix Algebra", category: "BASIC SCIENCES", credits: 4, req: "-" },
+      { code: "19IT603", name: "Ethical Hacking", category: "OPEN ELECTIVE", credits: 3, req: "-" },
+      { code: "19IT602", name: "Social Networks", category: "OPEN ELECTIVE", credits: 3, req: "-" },
+      { code: "19IT516", name: "Business Intelligence and Analytics", category: "PROFESSIONAL ELECTIVE", credits: 3, req: "-" },
+      { code: "19IT515", name: "Software Agents", category: "PROFESSIONAL ELECTIVE", credits: 3, req: "-" },
+      { code: "19IT514", name: "Real Time Operating Systems", category: "PROFESSIONAL ELECTIVE", credits: 3, req: "-" },
+      { code: "19IT513", name: "Free Open Source Software", category: "PROFESSIONAL ELECTIVE", credits: 3, req: "-" },
+      { code: "19IT512", name: "E-Commerce", category: "PROFESSIONAL ELECTIVE", credits: 3, req: "-" },
+      { code: "19IT511", name: "DHTML and XML", category: "PROFESSIONAL ELECTIVE", credits: 3, req: "-" },
+      { code: "19IT510", name: "Ethical Hacking", category: "PROFESSIONAL ELECTIVE", credits: 3, req: "-" },
+      { code: "19IT509", name: "Advanced Algorithms", category: "PROFESSIONAL ELECTIVE", credits: 3, req: "-" },
+      { code: "19IT508", name: "TCP/IP Design and Implementation", category: "PROFESSIONAL ELECTIVE", credits: 3, req: "-" },
+      { code: "19IT506", name: "E-Learning Techniques", category: "PROFESSIONAL ELECTIVE", credits: 3, req: "-" },
+      { code: "19IT505", name: "Software Design Patterns", category: "PROFESSIONAL ELECTIVE", credits: 3, req: "-" },
+      { code: "19IT504", name: "Information Storage Management", category: "PROFESSIONAL ELECTIVE", credits: 3, req: "-" },
+      { code: "19IT503", name: "User Interface Design", category: "PROFESSIONAL ELECTIVE", credits: 3, req: "-" },
+      { code: "19IT502", name: "Enterprise Resource Planning", category: "PROFESSIONAL ELECTIVE", credits: 3, req: "-" },
+      { code: "19IT501", name: "Information Theory and Coding Techniques", category: "PROFESSIONAL ELECTIVE", credits: 3, req: "-" },
+      { code: "19IT408", name: "Distributed Computing", category: "PROFESSIONAL ELECTIVE", credits: 3, req: "-" },
+      { code: "19IT406", name: "Grid and Cloud Computing", category: "PROFESSIONAL ELECTIVE", credits: 4, req: "-" },
+      { code: "19IT405", name: "Data Structures using Python", category: "PROFESSIONAL ELECTIVE", credits: 4, req: "-" },
+      { code: "19IT402", name: "Game Development Technologies", category: "PROFESSIONAL ELECTIVE", credits: 4, req: "-" },
+      { code: "19IT401", name: "Information Technology Essentials", category: "PROFESSIONAL ELECTIVE", credits: 4, req: "-" },
+      { code: "19HS801", name: "Human Values and Professional Ethics", category: "HUMANITIES AND SCIENCES", credits: 2, req: "-" },
+      { code: "19HS602", name: "Community Engagement and Social Responsibility", category: "OPEN ELECTIVE", credits: 2, req: "-" },
+      { code: "19GE629", name: "Innovation and Venture Development", category: "OPEN ELECTIVE", credits: 3, req: "-" },
+      { code: "19GE628", name: "Industrial Product Development and Prototyping", category: "OPEN ELECTIVE", credits: 2, req: "-" },
+      { code: "19GE627", name: "German Language A1 Advanced", category: "HUMANITIES AND SCIENCES", credits: 2, req: "h: 19GE626, SH5626" },
+      { code: "19GE626", name: "German Language A1 Basic", category: "HUMANITIES AND SCIENCES", credits: 2, req: "-" },
+      { code: "19GE625", name: "Japanese Language N5 Advanced", category: "HUMANITIES AND SCIENCES", credits: 2, req: "h: 19GE624, SH5624" },
+      { code: "19GE624", name: "Japanese Language N5 Basic", category: "HUMANITIES AND SCIENCES", credits: 2, req: "-" },
+      { code: "19EY802", name: "Start Up", category: "EMPLOYABILITY ENHANCEMENT COURSES", credits: 8, req: "-" },
+      { code: "19EY713", name: "Placement Readiness Assessment", category: "EMPLOYABILITY ENHANCEMENT COURSES", credits: 1, req: "h: 19EY711, SH6711" },
+      { code: "19EY712", name: "Employment Enrichment Skills", category: "EMPLOYABILITY ENHANCEMENT COURSES", credits: 1, req: "h: 19EY709, SH6709" },
+      { code: "19EY711", name: "Quantitative Ability II", category: "EMPLOYABILITY ENHANCEMENT COURSES", credits: 1, req: "h: 19EY710, SH6710" },
+      { code: "19EY710", name: "Quantitative Ability I", category: "EMPLOYABILITY ENHANCEMENT COURSES", credits: 1, req: "-" },
+      { code: "19EY709", name: "Reasoning Ability", category: "EMPLOYABILITY ENHANCEMENT COURSES", credits: 1, req: "-" },
+      { code: "19EY708", name: "Career Development Skills", category: "EMPLOYABILITY ENHANCEMENT COURSES", credits: 1, req: "-" },
+      { code: "19EY707", name: "Paper Publication", category: "EMPLOYABILITY ENHANCEMENT COURSES", credits: 1, req: "-" },
+      { code: "19EN624", name: "Theatre Art", category: "OPEN ELECTIVE", credits: 2, req: "-" },
+      { code: "19EN623", name: "Dream, Draw and Create", category: "OPEN ELECTIVE", credits: 2, req: "-" },
+      { code: "19EN622", name: "Spanish Advanced", category: "OPEN ELECTIVE", credits: 2, req: "h: 19EN621, SH5619" },
+      { code: "19EN621", name: "Spanish Basic", category: "OPEN ELECTIVE", credits: 2, req: "-" },
+      { code: "19EN620", name: "Mandarin", category: "OPEN ELECTIVE", credits: 2, req: "-" },
+      { code: "19EN619", name: "Inventions and Discoveries", category: "OPEN ELECTIVE", credits: 2, req: "-" },
+      { code: "19EN618", name: "Indian Astronomy and Mathematics", category: "OPEN ELECTIVE", credits: 2, req: "-" },
+      { code: "19EN616", name: "Yoga and Meditation", category: "OPEN ELECTIVE", credits: 1, req: "-" },
+      { code: "19EN609", name: "Gender Sensitization", category: "OPEN ELECTIVE", credits: 2, req: "-" },
+      { code: "19EN607", name: "Heritage Studies", category: "OPEN ELECTIVE", credits: 2, req: "-" },
+      { code: "19EN606", name: "Psychology for Professionals", category: "OPEN ELECTIVE", credits: 2, req: "-" },
+      { code: "19EN605", name: "Modern Trends in Physical Education and Sports Sciences", category: "OPEN ELECTIVE", credits: 2, req: "-" },
+      { code: "19EN604", name: "Design Thinking", category: "OPEN ELECTIVE", credits: 2, req: "-" },
+      { code: "19EN603", name: "Introduction to Design", category: "OPEN ELECTIVE", credits: 2, req: "-" },
+      { code: "19EN105", name: "Public Speaking", category: "HUMANITIES AND SCIENCES", credits: 3, req: "-" },
+      { code: "19EN104", name: "Technical Writing", category: "HUMANITIES AND SCIENCES", credits: 3, req: "-" },
+      { code: "19EN101", name: "Communicative English", category: "HUMANITIES AND SCIENCES", credits: 4, req: "-" },
+      { code: "19EE404", name: "Digital Electronics", category: "ENGINEERING SCIENCES", credits: 4, req: "-" },
+      { code: "19EE309", name: "Programming Microcontrollers", category: "ENGINEERING SCIENCES", credits: 3, req: "-" },
+      { code: "19EE305", name: "Basic Electrical, Electronics and Measurement Engineering", category: "ENGINEERING SCIENCES", credits: 3, req: "-" },
+      { code: "19CS703", name: "Project Work Phase II", category: "EMPLOYABILITY ENHANCEMENT COURSES", credits: 6, req: "h: 19CS702, CS1702" },
+      { code: "19CS702", name: "Project Work Phase I", category: "EMPLOYABILITY ENHANCEMENT COURSES", credits: 2, req: "-" },
+      { code: "19CS701", name: "Mini Project", category: "EMPLOYABILITY ENHANCEMENT COURSES", credits: 2, req: "-" },
+      { code: "19CS567", name: "Cloud Native App Development", category: "PROFESSIONAL CORE", credits: 3, req: "-" },
+      { code: "19CS415", name: "Cryptography", category: "PROFESSIONAL CORE", credits: 3, req: "-" },
+      { code: "19CS409", name: "Compiler Design", category: "PROFESSIONAL CORE", credits: 4, req: "-" },
+      { code: "19CS408", name: "Software Engineering", category: "PROFESSIONAL CORE", credits: 4, req: "-" },
+      { code: "19CS407", name: "Theory of Computation", category: "PROFESSIONAL CORE", credits: 3, req: "h: SH2206, 19MA206" },
+      { code: "19CS406", name: "Computer Networks", category: "PROFESSIONAL CORE", credits: 4, req: "-" },
+      { code: "19CS405", name: "Operating System", category: "PROFESSIONAL CORE", credits: 4, req: "-" },
+      { code: "19CS404", name: "Database Management System and its Applications", category: "PROFESSIONAL CORE", credits: 4, req: "h: CS3301, 19AI301, CS3304, 19AI304" },
+      { code: "19CS305", name: "Computer Architecture", category: "ENGINEERING SCIENCES", credits: 3, req: "-" },
+      { code: "19AM508", name: "Introduction to IoT", category: "PROFESSIONAL CORE", credits: 3, req: "-" },
+      { code: "19AI553", name: "Advanced Java Web Applications", category: "PROFESSIONAL CORE", credits: 3, req: "h: CS3307, 19AI307" },
+      { code: "19AI546", name: "Web Server Programming", category: "PROFESSIONAL CORE", credits: 3, req: "-" },
+      { code: "19AI545", name: "Modern Web Application Development", category: "PROFESSIONAL CORE", credits: 3, req: "h: 19AI414, CS3414" },
+      { code: "19AI541", name: "Cloud Computing", category: "PROFESSIONAL CORE", credits: 4, req: "h: CS1406, 19CS406" },
+      { code: "19AI414", name: "Fundamentals of Web Application Development", category: "PROFESSIONAL CORE", credits: 5, req: "-" },
+      { code: "19AI410", name: "Introduction to Machine Learning", category: "PROFESSIONAL CORE", credits: 3, req: "-" },
+      { code: "19AI408", name: "Data Structures", category: "PROFESSIONAL CORE", credits: 3, req: "h: CS3301, 19AI301, CS3304, 19AI304, 19AI307, CS3307" },
+      { code: "19AI405", name: "Fundamentals of Artificial Intelligence", category: "PROFESSIONAL CORE", credits: 3, req: "h: CS3301, 19AI301" },
+      { code: "19AI404", name: "Analysis of Algorithms", category: "PROFESSIONAL CORE", credits: 3, req: "h: CS3301, 19AI301, CS3304, 19AI304, 19AI307, CS3307" },
+      { code: "19AI307", name: "Object Oriented Programming using Java", category: "PROFESSIONAL CORE", credits: 3, req: "h: CS3304, 19AI304" },
+      { code: "19AI305", name: "Advanced C Programming", category: "ENGINEERING SCIENCES", credits: 3, req: "h: CS3304, 19AI304" },
+      { code: "19AI304", name: "Fundamentals of C Programming", category: "ENGINEERING SCIENCES", credits: 3, req: "-" },
+      { code: "19AI302", name: "Engineering Design and Modelling", category: "ENGINEERING SCIENCES", credits: 3, req: "-" },
+      { code: "19AI301", name: "Python Programming", category: "ENGINEERING SCIENCES", credits: 3, req: "-" },
+      { code: "19CY801", name: "Environmental Sciences and Sustainability", category: "BASIC SCIENCES", credits: 2, req: "-" },
+      { code: "19CY205", name: "Principles of Chemistry in Engineering", category: "BASIC SCIENCES", credits: 4, req: "-" },
+      { code: "19AG856", name: "Process Engineering of Fruits and Vegetables", category: "OPEN ELECTIVE", credits: 3, req: "-" },
+      { code: "19AG855", name: "Urban Agriculture", category: "OPEN ELECTIVE", credits: 3, req: "-" },
+      { code: "19AG854", name: "Principles of Agricultural Engineering", category: "OPEN ELECTIVE", credits: 2, req: "-" }
+    ];
+
+    // Badge color mapping per category for clean visual differentiation
+    const CATEGORY_STYLES = {
+      "OPEN ELECTIVE": "bg-sky-50 text-sky-700 ring-sky-600/20 dark:bg-sky-900/30 dark:text-sky-300 dark:ring-sky-500/30",
+      "PROFESSIONAL ELECTIVE": "bg-violet-50 text-violet-700 ring-violet-600/20 dark:bg-violet-900/30 dark:text-violet-300 dark:ring-violet-500/30",
+      "PROFESSIONAL CORE": "bg-indigo-50 text-indigo-700 ring-indigo-600/20 dark:bg-indigo-900/30 dark:text-indigo-300 dark:ring-indigo-500/30",
+      "HUMANITIES AND SCIENCES": "bg-rose-50 text-rose-700 ring-rose-600/20 dark:bg-rose-900/30 dark:text-rose-300 dark:ring-rose-500/30",
+      "BASIC SCIENCES": "bg-teal-50 text-teal-700 ring-teal-600/20 dark:bg-teal-900/30 dark:text-teal-300 dark:ring-teal-500/30",
+      "ENGINEERING SCIENCES": "bg-cyan-50 text-cyan-700 ring-cyan-600/20 dark:bg-cyan-900/30 dark:text-cyan-300 dark:ring-cyan-500/30",
+      "MANDATORY COURSES": "bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-900/30 dark:text-amber-300 dark:ring-amber-500/30",
+      "EMPLOYABILITY ENHANCEMENT COURSES": "bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-900/30 dark:text-emerald-300 dark:ring-emerald-500/30",
+      "OTHERS": "bg-slate-100 text-slate-700 ring-slate-600/20 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-600/30"
+    };
+
+    // Application State
+    let sortKey = "code";
+    let sortDir = "asc"; // 'asc' | 'desc'
+
+    // DOM Elements
+    const searchInput = document.getElementById("searchInput");
+    const categoryFilter = document.getElementById("categoryFilter");
+    const creditsFilter = document.getElementById("creditsFilter");
+    const resetBtn = document.getElementById("resetBtn");
+    const emptyResetBtn = document.getElementById("emptyResetBtn");
+    const sortCreditsDescBtn = document.getElementById("sortCreditsDescBtn");
+    const tableBody = document.getElementById("courseTableBody");
+    const emptyState = document.getElementById("emptyState");
+    const footerSummary = document.getElementById("footerSummary");
+
+    const statTotal = document.getElementById("statTotal");
+    const statCategories = document.getElementById("statCategories");
+    const statFiltered = document.getElementById("statFiltered");
+    const statCredits = document.getElementById("statCredits");
+    const themeToggle = document.getElementById("themeToggle");
+
+    // Populate Category Dropdown dynamically
+    function initFilters() {
+      const categories = Array.from(new Set(COURSES.map(c => c.category))).sort();
+      statTotal.textContent = COURSES.length;
+      statCategories.textContent = categories.length;
+
+      categories.forEach(cat => {
+        const opt = document.createElement("option");
+        opt.value = cat;
+        opt.textContent = cat;
+        categoryFilter.appendChild(opt);
+      });
+    }
+
+    // Escape HTML to safely render text
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Render Table based on current filters and sort state
+    function render() {
+      const query = searchInput.value.trim().toLowerCase();
+      const selectedCategory = categoryFilter.value;
+      const selectedCredits = creditsFilter.value;
+
+      // Filter courses
+      let filtered = COURSES.filter(course => {
+        const matchesQuery =
+          !query ||
+          course.code.toLowerCase().includes(query) ||
+          course.name.toLowerCase().includes(query) ||
+          course.category.toLowerCase().includes(query);
+
+        const matchesCategory =
+          selectedCategory === "ALL" || course.category === selectedCategory;
+
+        const matchesCredits =
+          selectedCredits === "ALL" || course.credits === Number(selectedCredits);
+
+        return matchesQuery && matchesCategory && matchesCredits;
+      });
+
+      // Sort courses
+      filtered.sort((a, b) => {
+        let valA = a[sortKey];
+        let valB = b[sortKey];
+
+        if (sortKey === "credits") {
+          return sortDir === "asc" ? valA - valB : valB - valA;
+        }
+        valA = String(valA).toLowerCase();
+        valB = String(valB).toLowerCase();
+        if (valA < valB) return sortDir === "asc" ? -1 : 1;
+        if (valA > valB) return sortDir === "asc" ? 1 : -1;
+        return 0;
+      });
+
+      // Update Summary Stats
+      const totalCreditsInView = filtered.reduce((sum, c) => sum + c.credits, 0);
+      statFiltered.textContent = filtered.length;
+      statCredits.textContent = totalCreditsInView;
+      footerSummary.textContent = `Showing ${filtered.length} of ${COURSES.length} courses (${totalCreditsInView} total credits)`;
+
+      // Update sort indicators
+      document.querySelectorAll(".sort-indicator").forEach(el => {
+        el.textContent = "↕";
+        el.classList.remove("text-indigo-600", "dark:text-indigo-400");
+        el.classList.add("text-slate-400");
+      });
+      const activeIndicator = document.getElementById(`sort-${sortKey}`);
+      if (activeIndicator) {
+        activeIndicator.textContent = sortDir === "asc" ? "↑" : "↓";
+        activeIndicator.classList.remove("text-slate-400");
+        activeIndicator.classList.add("text-indigo-600", "dark:text-indigo-400");
+      }
+
+      // Render rows or empty state
+      if (filtered.length === 0) {
+        tableBody.innerHTML = "";
+        emptyState.classList.remove("hidden");
+        return;
+      }
+
+      emptyState.classList.add("hidden");
+      tableBody.innerHTML = filtered
+        .map(course => {
+          const badgeClass = CATEGORY_STYLES[course.category] || CATEGORY_STYLES["OTHERS"];
+          const creditBadgeClass =
+            course.credits >= 4
+              ? "bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-200"
+              : course.credits === 0
+              ? "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
+              : "bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300";
+
+          return `
+            <tr class="hover:bg-slate-50/90 dark:hover:bg-slate-800/50 transition-colors">
+              <td class="py-3.5 px-4 sm:px-5 font-mono text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                ${escapeHtml(course.code)}
+              </td>
+              <td class="py-3.5 px-4 sm:px-5 font-medium text-slate-900 dark:text-white">
+                ${escapeHtml(course.name)}
+              </td>
+              <td class="py-3.5 px-4 sm:px-5 whitespace-nowrap">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium ring-1 ring-inset ${badgeClass}">
+                  ${escapeHtml(course.category)}
+                </span>
+              </td>
+              <td class="py-3.5 px-4 sm:px-5 text-center whitespace-nowrap">
+                <span class="inline-flex items-center justify-center min-w-[2.25rem] px-2 py-0.5 rounded-lg text-xs font-bold ${creditBadgeClass}">
+                  ${course.credits}
+                </span>
+              </td>
+              <td class="py-3.5 px-4 sm:px-5 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                ${course.req === "-" ? "—" : escapeHtml(course.req)}
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    // Reset all filters
+    function resetFilters() {
+      searchInput.value = "";
+      categoryFilter.value = "ALL";
+      creditsFilter.value = "ALL";
+      sortKey = "code";
+      sortDir = "asc";
+      render();
+    }
+
+    // Event Listeners
+    searchInput.addEventListener("input", render);
+    categoryFilter.addEventListener("change", render);
+    creditsFilter.addEventListener("change", render);
+    resetBtn.addEventListener("click", resetFilters);
+    emptyResetBtn.addEventListener("click", resetFilters);
+
+    sortCreditsDescBtn.addEventListener("click", () => {
+      sortKey = "credits";
+      sortDir = "desc";
+      render();
+    });
+
+    // Sortable table headers
+    document.querySelectorAll("th[data-sort]").forEach(th => {
+      th.addEventListener("click", () => {
+        const key = th.dataset.sort;
+        if (sortKey === key) {
+          sortDir = sortDir === "asc" ? "desc" : "asc";
+        } else {
+          sortKey = key;
+          sortDir = key === "credits" ? "desc" : "asc";
+        }
+        render();
+      });
+    });
+
+    // Theme Toggle
+    themeToggle.addEventListener("click", () => {
+      document.documentElement.classList.toggle("dark");
+    });
+
+    // Initialize on load
+    initFilters();
+    render();
+  </script>
+</body>
+</html>

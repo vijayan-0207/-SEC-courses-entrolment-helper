@@ -1,0 +1,207 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCourseCode(code) {
+      return code is string && code.size() >= 2 && code.size() <= 20 && code.matches('^[A-Za-z0-9\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function enrollmentPath(uid, courseCode) {
+      return /databases/$(database)/documents/enrollments/$(uid + '_' + courseCode);
+    }
+
+    function courseStatPath(courseCode) {
+      return /databases/$(database)/documents/courseStats/$(courseCode);
+    }
+
+    // --- Validation Blueprints ---
+    function isValidCourseStat(data, courseCode) {
+      return data.keys().hasAll(['courseCode', 'enrolledCount', 'updatedAt']) &&
+        data.keys().hasOnly(['courseCode', 'enrolledCount', 'updatedAt']) &&
+        isValidCourseCode(data.courseCode) &&
+        data.courseCode == courseCode &&
+        data.enrolledCount is int &&
+        data.enrolledCount >= 0 &&
+        data.enrolledCount <= 100000 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEnrollment(data, enrollmentId) {
+      return data.keys().hasAll(['userId', 'courseCode', 'courseName', 'category', 'credits', 'enrolledAt']) &&
+        data.keys().hasOnly(['userId', 'courseCode', 'courseName', 'category', 'credits', 'enrolledAt']) &&
+        data.userId is string &&
+        data.userId.size() >= 1 &&
+        data.userId.size() <= 128 &&
+        data.userId == request.auth.uid &&
+        data.userId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        isValidCourseCode(data.courseCode) &&
+        enrollmentId == data.userId + '_' + data.courseCode &&
+        data.courseName is string &&
+        data.courseName.size() >= 1 &&
+        data.courseName.size() <= 160 &&
+        data.category is string &&
+        data.category.size() >= 1 &&
+        data.category.size() <= 60 &&
+        data.credits is int &&
+        data.credits >= 0 &&
+        data.credits <= 12 &&
+        data.enrolledAt is timestamp;
+    }
+
+    function isValidStudentProfile(data, userId) {
+      return data.keys().hasAll(['userId', 'rollNumber', 'studentName', 'department', 'semester', 'year', 'batch', 'termType', 'updatedAt']) &&
+        data.keys().hasOnly(['userId', 'rollNumber', 'studentName', 'department', 'semester', 'year', 'batch', 'termType', 'updatedAt']) &&
+        data.userId is string &&
+        data.userId.size() >= 1 &&
+        data.userId.size() <= 128 &&
+        data.userId == request.auth.uid &&
+        data.userId == userId &&
+        data.rollNumber is string &&
+        data.rollNumber.size() <= 32 &&
+        data.studentName is string &&
+        data.studentName.size() <= 100 &&
+        data.department is string &&
+        data.department.size() <= 80 &&
+        data.semester is string &&
+        data.semester.size() <= 32 &&
+        data.year is string &&
+        data.year.size() <= 20 &&
+        data.batch is string &&
+        data.batch.size() <= 20 &&
+        data.termType is string &&
+        data.termType.size() <= 20 &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Atomicity Helpers ---
+    function isAtomicStatsEnroll(courseCode) {
+      return !exists(enrollmentPath(request.auth.uid, courseCode)) &&
+        existsAfter(enrollmentPath(request.auth.uid, courseCode)) &&
+        incoming().enrolledCount == existing().enrolledCount + 1;
+    }
+
+    function isAtomicStatsDrop(courseCode) {
+      return exists(enrollmentPath(request.auth.uid, courseCode)) &&
+        !existsAfter(enrollmentPath(request.auth.uid, courseCode)) &&
+        incoming().enrolledCount == existing().enrolledCount - 1 &&
+        incoming().enrolledCount >= 0;
+    }
+
+    function isAtomicEnrollmentCreate(courseCode) {
+      return existsAfter(courseStatPath(courseCode)) && (
+        (!exists(courseStatPath(courseCode)) &&
+          getAfter(courseStatPath(courseCode)).data.enrolledCount == 1) ||
+        (exists(courseStatPath(courseCode)) &&
+          getAfter(courseStatPath(courseCode)).data.enrolledCount == get(courseStatPath(courseCode)).data.enrolledCount + 1)
+      );
+    }
+
+    function isAtomicEnrollmentDelete(courseCode) {
+      return exists(courseStatPath(courseCode)) &&
+        existsAfter(courseStatPath(courseCode)) &&
+        getAfter(courseStatPath(courseCode)).data.enrolledCount == get(courseStatPath(courseCode)).data.enrolledCount - 1;
+    }
+
+    // --- /courseStats/{courseCode}: Public aggregate counts (zero PII) ---
+    match /courseStats/{courseCode} {
+      allow get: if isValidCourseCode(courseCode);
+      // Enforces query constraint where('enrolledCount', '>=', 0)
+      allow list: if resource.data.enrolledCount >= 0;
+
+      allow create: if isVerifiedUser() &&
+        isValidCourseCode(courseCode) &&
+        isValidCourseStat(incoming(), courseCode) &&
+        incoming().enrolledCount == 1 &&
+        incoming().updatedAt == request.time &&
+        !exists(enrollmentPath(request.auth.uid, courseCode)) &&
+        existsAfter(enrollmentPath(request.auth.uid, courseCode));
+
+      allow update: if isVerifiedUser() &&
+        isValidCourseCode(courseCode) &&
+        isValidCourseStat(incoming(), courseCode) &&
+        incoming().courseCode == existing().courseCode &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['enrolledCount', 'updatedAt']) &&
+        (isAtomicStatsEnroll(courseCode) || isAtomicStatsDrop(courseCode));
+
+      allow delete: if false;
+    }
+
+    // --- /enrollments/{enrollmentId}: Strictly private per-student records ---
+    match /enrollments/{enrollmentId} {
+      allow get: if isVerifiedUser() &&
+        isValidId(enrollmentId) &&
+        (
+          (resource != null && resource.data.userId == request.auth.uid) ||
+          (resource == null && enrollmentId.matches('^' + request.auth.uid + '_[A-Za-z0-9\\-]+$'))
+        );
+
+      allow list: if isSignedIn() &&
+        resource.data.userId == request.auth.uid;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(enrollmentId) &&
+        isValidEnrollment(incoming(), enrollmentId) &&
+        incoming().enrolledAt == request.time &&
+        isAtomicEnrollmentCreate(incoming().courseCode);
+
+      allow update: if false;
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(enrollmentId) &&
+        existing().userId == request.auth.uid &&
+        isAtomicEnrollmentDelete(existing().courseCode);
+    }
+
+    // --- /studentProfiles/{userId}: Strictly private academic details ---
+    match /studentProfiles/{userId} {
+      allow get: if isVerifiedUser() &&
+        isValidId(userId) &&
+        userId == request.auth.uid;
+
+      allow list: if false;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidStudentProfile(incoming(), userId) &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidStudentProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['rollNumber', 'studentName', 'department', 'semester', 'year', 'batch', 'termType', 'updatedAt']);
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(userId) &&
+        userId == request.auth.uid;
+    }
+  }
+}

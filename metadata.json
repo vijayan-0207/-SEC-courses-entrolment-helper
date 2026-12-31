@@ -1,0 +1,6 @@
+{
+  "name": "CourseDesk",
+  "description": "College course enrollment portal with real-time student headcounts across all 133 catalog courses.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
