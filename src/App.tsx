@@ -14,6 +14,7 @@ import {
   CalendarClock,
   IdCard,
   Bell,
+  AlertTriangle,
 } from 'lucide-react';
 import {
   ALL_CATEGORIES,
@@ -380,22 +381,56 @@ export default function App() {
     [enrolledList, showToast],
   );
 
-  const myTotalCredits = useMemo(
-    () => enrolledList.reduce((sum, item) => sum + item.credits, 0),
+  const activeEnrollments = useMemo(
+    () => enrolledList.filter((item) => COURSE_MAP.has(item.courseCode)),
     [enrolledList],
   );
 
+  const removedEnrollments = useMemo(
+    () => enrolledList.filter((item) => !COURSE_MAP.has(item.courseCode)),
+    [enrolledList],
+  );
+
+  const removedNoticeSignature = useMemo(
+    () =>
+      removedEnrollments
+        .map((c) => c.courseCode)
+        .sort()
+        .join(','),
+    [removedEnrollments],
+  );
+
+  const notifiedRemovedRef = useRef<string>('');
+  useEffect(() => {
+    if (!removedNoticeSignature || notifiedRemovedRef.current === removedNoticeSignature) {
+      return;
+    }
+    notifiedRemovedRef.current = removedNoticeSignature;
+    const label =
+      removedEnrollments.length === 1
+        ? `${removedEnrollments[0].courseCode} — ${removedEnrollments[0].courseName}`
+        : removedEnrollments.map((c) => c.courseCode).join(', ');
+    showToast(`${label} has been removed`, 'error');
+  }, [removedNoticeSignature, removedEnrollments, showToast]);
+
+  const myTotalCredits = useMemo(
+    () => activeEnrollments.reduce((sum, item) => sum + item.credits, 0),
+    [activeEnrollments],
+  );
+
   const totalCatalogEnrollments = useMemo(
-    () => Object.values(statsMap).reduce((sum, item) => sum + item.enrolledCount, 0),
+    () =>
+      Object.values(statsMap)
+        .filter((item) => COURSE_MAP.has(item.courseCode))
+        .reduce((sum, item) => sum + item.enrolledCount, 0),
     [statsMap],
   );
 
   const maxEnrolledInCatalog = useMemo(
     () =>
-      Object.values(statsMap).reduce(
-        (max, item) => Math.max(max, item.enrolledCount),
-        0,
-      ),
+      Object.values(statsMap)
+        .filter((item) => COURSE_MAP.has(item.courseCode))
+        .reduce((max, item) => Math.max(max, item.enrolledCount), 0),
     [statsMap],
   );
 
@@ -584,6 +619,35 @@ export default function App() {
     [user, showToast],
   );
 
+  const handleDropRemovedCourses = useCallback(
+    async (courseCodes: string[]) => {
+      if (!user || courseCodes.length === 0) return;
+      setMutatingCodes((prev) => {
+        const next = new Set(prev);
+        for (const code of courseCodes) next.add(code);
+        return next;
+      });
+      try {
+        for (const code of courseCodes) {
+          await dropCourse(user.uid, code);
+        }
+        showToast(
+          `Removed ${courseCodes.length} unavailable ${courseCodes.length === 1 ? 'course' : 'courses'} from your list.`,
+          'info',
+        );
+      } catch {
+        showToast('Could not drop all removed courses. Please try again.', 'error');
+      } finally {
+        setMutatingCodes((prev) => {
+          const next = new Set(prev);
+          for (const code of courseCodes) next.delete(code);
+          return next;
+        });
+      }
+    },
+    [user, showToast],
+  );
+
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
       <LoadingScreen visible={showLoadingScreen} />
@@ -701,10 +765,14 @@ export default function App() {
                 My Enrolled Courses
               </p>
               <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
-                {user ? enrolledList.length : '—'}
+                {user ? activeEnrollments.length : '—'}
               </p>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                {user ? 'Saved to your account' : 'Sign in to enroll'}
+                {user
+                  ? removedEnrollments.length > 0
+                    ? `${removedEnrollments.length} removed — drop needed`
+                    : 'Saved to your account'
+                  : 'Sign in to enroll'}
               </p>
             </div>
             <div className="px-5 py-4">
@@ -817,6 +885,45 @@ export default function App() {
           </div>
         )}
 
+        {removedEnrollments.length > 0 && activeTab !== 'enrolled' && (
+          <div
+            role="alert"
+            className="no-print mb-5 px-4 py-3.5 rounded-xl border border-red-200 dark:border-red-900/70 bg-red-50/80 dark:bg-red-950/30 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+          >
+            <div className="flex items-start gap-2.5 text-sm text-red-800 dark:text-red-300">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-semibold">
+                  {removedEnrollments.length === 1
+                    ? `${removedEnrollments[0].courseCode} — ${removedEnrollments[0].courseName} has been removed`
+                    : `${removedEnrollments.map((c) => c.courseCode).join(', ')} has been removed`}
+                </p>
+                <p className="mt-0.5 text-xs text-red-700/90 dark:text-red-300/80">
+                  Only the 204 listed courses are currently available for enrollment.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setActiveTab('enrolled')}
+                className="min-h-[34px] px-3 py-1.5 rounded-lg border border-red-300 dark:border-red-800 bg-white dark:bg-slate-900 text-xs font-semibold text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/50 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                View in My Courses
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  void handleDropRemovedCourses(removedEnrollments.map((c) => c.courseCode));
+                }}
+                className="min-h-[34px] px-3 py-1.5 rounded-lg bg-red-700 hover:bg-red-800 dark:bg-red-600 dark:hover:bg-red-500 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              >
+                Drop Removed
+              </button>
+            </div>
+          </div>
+        )}
+
         {activeTab === 'enrolled' ? (
           <MyCoursesView
             user={user}
@@ -834,6 +941,9 @@ export default function App() {
             onSelectCourse={(course) => setSelectedCourse(course)}
             onDropCourse={(code) => {
               void handleDropByCode(code);
+            }}
+            onDropRemovedCourses={(codes) => {
+              void handleDropRemovedCourses(codes);
             }}
           />
         ) : activeTab === 'popular' ? (
@@ -881,10 +991,9 @@ export default function App() {
                     aria-label="Filter by SBC or FC type"
                     className="w-full h-10 px-3 text-sm rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-600 cursor-pointer"
                   >
-                    <option value="ALL">All Types</option>
+                    <option value="ALL">All Types ({COURSES.length})</option>
                     <option value="SBC">SBC Only</option>
                     <option value="FC">FC Only</option>
-                    <option value="SBC_OR_FC">SBC &amp; FC List</option>
                   </select>
                 </div>
 

@@ -160,14 +160,19 @@ export function exportEnrolledCoursesPdf({
 
   const tableRows = sorted.map((item, idx) => {
     const catalogCourse = COURSE_MAP.get(item.courseCode);
-    const track = SBC_FC_MAP.get(item.courseCode) ?? '—';
-    const creditLabel = catalogCourse?.creditsKnown === false ? '—' : String(item.credits);
+    const isRemoved = !catalogCourse;
+    const track = isRemoved ? 'Removed' : (SBC_FC_MAP.get(item.courseCode) ?? '—');
+    const title = isRemoved
+      ? `${toPdfSafeText(item.courseName)} (Removed)`
+      : toPdfSafeText(item.courseName);
+    const creditLabel =
+      isRemoved || catalogCourse?.creditsKnown === false ? '—' : String(item.credits);
     return [
       String(idx + 1),
       toPdfSafeText(item.courseCode),
-      toPdfSafeText(item.courseName),
+      title,
       track,
-      toPdfSafeText(formatCategory(item.category as CourseCategory)),
+      isRemoved ? '—' : toPdfSafeText(formatCategory(item.category as CourseCategory)),
       creditLabel,
       String(statsMap[item.courseCode]?.enrolledCount ?? 0),
     ];

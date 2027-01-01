@@ -56,14 +56,27 @@ export function Header({
   return (
     <header className="no-print sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
-        {/* Zone 1: Single-line wordmark */}
-        <button
-          type="button"
-          onClick={() => onSelectTab('catalog')}
-          className="text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded"
-        >
-          CourseDesk
-        </button>
+        {/* Zone 1: Wordmark + subtle Craft Hub attribution */}
+        <div className="flex flex-col leading-none shrink-0">
+          <button
+            type="button"
+            onClick={() => onSelectTab('catalog')}
+            className="text-left text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded"
+          >
+            CourseDesk
+          </button>
+          <a
+            href="https://crafthub.ai.studio"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-400 hover:text-blue-700 dark:hover:text-blue-400 whitespace-nowrap transition-colors"
+          >
+            Powered by{' '}
+            <span className="font-semibold text-slate-700 dark:text-slate-300">
+              Craft Hub
+            </span>
+          </a>
+        </div>
 
         {/* Zone 2: Concise single-line navigation links */}
         <nav

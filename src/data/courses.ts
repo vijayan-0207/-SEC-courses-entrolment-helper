@@ -1,5 +1,5 @@
 import type { Course, CourseCategory } from '../types/course';
-import { SBC_FC_ENTRIES, SBC_FC_MAP } from './sbcFc';
+import { SBC_FC_ENTRIES } from './sbcFc';
 
 /**
  * Base college course catalog extracted from the attached HTML catalog file (133 courses with credits & requisites).
@@ -140,19 +140,23 @@ const BASE_COURSES: Course[] = [
   { code: '19AG854', name: 'Principles of Agricultural Engineering', category: 'OPEN ELECTIVE', credits: 2, req: '-' },
 ];
 
-const BASE_CODE_SET = new Set(BASE_COURSES.map((c) => c.code));
+const BASE_COURSE_MAP = new Map(BASE_COURSES.map((c) => [c.code, c]));
 
 /**
- * Unified catalog combining the original 133-course HTML catalog (with exact credits/requisites)
- * and the official 204-course SBC/FC classification list (preserving SBC/FC track on every match).
+ * Available catalog strictly restricted to the official 204-course SBC/FC list.
+ * Courses present in the original catalog HTML retain their exact credits, category, and requisites.
  */
-export const COURSES: Course[] = [
-  ...BASE_COURSES.map((course) => ({
-    ...course,
-    track: SBC_FC_MAP.get(course.code),
-    creditsKnown: true,
-  })),
-  ...SBC_FC_ENTRIES.filter((entry) => !BASE_CODE_SET.has(entry.code)).map((entry) => ({
+export const COURSES: Course[] = SBC_FC_ENTRIES.map((entry) => {
+  const base = BASE_COURSE_MAP.get(entry.code);
+  if (base) {
+    return {
+      ...base,
+      name: base.name,
+      track: entry.track,
+      creditsKnown: true,
+    };
+  }
+  return {
     code: entry.code,
     name: entry.name,
     category: 'OTHERS' as CourseCategory,
@@ -160,12 +164,16 @@ export const COURSES: Course[] = [
     req: '-',
     track: entry.track,
     creditsKnown: false,
-  })),
-];
+  };
+});
 
 export const COURSE_MAP: Map<string, Course> = new Map(
   COURSES.map((course) => [course.code, course]),
 );
+
+export function isCourseAvailable(courseCode: string): boolean {
+  return COURSE_MAP.has(courseCode);
+}
 
 export const ALL_CATEGORIES: CourseCategory[] = Array.from(
   new Set(COURSES.map((c) => c.category)),

@@ -10,6 +10,7 @@ import {
   LogIn,
   CalendarClock,
   Search,
+  AlertTriangle,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import type {
@@ -48,6 +49,7 @@ interface MyCoursesViewProps {
   onBrowseCatalog: () => void;
   onSelectCourse: (course: Course) => void;
   onDropCourse: (courseCode: string) => void;
+  onDropRemovedCourses: (courseCodes: string[]) => void;
 }
 
 export function MyCoursesView({
@@ -63,6 +65,7 @@ export function MyCoursesView({
   onBrowseCatalog,
   onSelectCourse,
   onDropCourse,
+  onDropRemovedCourses,
 }: MyCoursesViewProps) {
   const [rollNumber, setRollNumber] = useState('');
   const [department, setDepartment] = useState('');
@@ -86,18 +89,34 @@ export function MyCoursesView({
   }, [uid, studentProfile]);
 
   const sortedEnrollments = useMemo(
-    () => [...enrollments].sort((a, b) => a.courseCode.localeCompare(b.courseCode)),
+    () =>
+      [...enrollments].sort((a, b) => {
+        const aRemoved = !COURSE_MAP.has(a.courseCode);
+        const bRemoved = !COURSE_MAP.has(b.courseCode);
+        if (aRemoved !== bRemoved) return aRemoved ? -1 : 1;
+        return a.courseCode.localeCompare(b.courseCode);
+      }),
     [enrollments],
   );
 
-  const totalCredits = useMemo(
-    () => sortedEnrollments.reduce((sum, item) => sum + item.credits, 0),
+  const removedEnrollments = useMemo(
+    () => sortedEnrollments.filter((item) => !COURSE_MAP.has(item.courseCode)),
     [sortedEnrollments],
+  );
+
+  const activeEnrollments = useMemo(
+    () => sortedEnrollments.filter((item) => COURSE_MAP.has(item.courseCode)),
+    [sortedEnrollments],
+  );
+
+  const totalCredits = useMemo(
+    () => activeEnrollments.reduce((sum, item) => sum + item.credits, 0),
+    [activeEnrollments],
   );
 
   const categoryBreakdown = useMemo(() => {
     const map = new Map<CourseCategory, { count: number; credits: number }>();
-    for (const item of sortedEnrollments) {
+    for (const item of activeEnrollments) {
       const cat = item.category as CourseCategory;
       const existing = map.get(cat) ?? { count: 0, credits: 0 };
       map.set(cat, {
@@ -106,7 +125,7 @@ export function MyCoursesView({
       });
     }
     return Array.from(map.entries()).sort((a, b) => b[1].credits - a[1].credits);
-  }, [sortedEnrollments]);
+  }, [activeEnrollments]);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -260,6 +279,36 @@ export function MyCoursesView({
         )}
       </div>
 
+      {/* Removed courses notice */}
+      {removedEnrollments.length > 0 && (
+        <div
+          role="alert"
+          className="no-print px-4 py-3.5 rounded-xl border border-red-200 dark:border-red-900/70 bg-red-50/80 dark:bg-red-950/30 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+        >
+          <div className="flex items-start gap-2.5 text-sm text-red-800 dark:text-red-300">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold">
+                {removedEnrollments.length === 1
+                  ? `${removedEnrollments[0].courseCode} — ${removedEnrollments[0].courseName} has been removed`
+                  : `${removedEnrollments.map((c) => c.courseCode).join(', ')} has been removed`}
+              </p>
+              <p className="mt-0.5 text-xs text-red-700/90 dark:text-red-300/80">
+                Only the 204 official courses are currently available. Please drop removed{' '}
+                {removedEnrollments.length === 1 ? 'course' : 'courses'} from your list.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => onDropRemovedCourses(removedEnrollments.map((c) => c.courseCode))}
+            className="self-start sm:self-auto shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-lg bg-red-700 hover:bg-red-800 dark:bg-red-600 dark:hover:bg-red-500 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Drop Removed ({removedEnrollments.length})
+          </button>
+        </div>
+      )}
+
       {/* Main layout: enrolled list + side summary/profile */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
@@ -295,22 +344,31 @@ export function MyCoursesView({
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
                   {sortedEnrollments.map((item) => {
                     const catalogCourse = COURSE_MAP.get(item.courseCode);
-                    const track = SBC_FC_MAP.get(item.courseCode);
+                    const isRemoved = !catalogCourse;
+                    const track = isRemoved ? undefined : SBC_FC_MAP.get(item.courseCode);
                     const count = statsMap[item.courseCode]?.enrolledCount ?? 0;
                     const busy = mutatingCodes.has(item.courseCode);
                     const cat = item.category as CourseCategory;
                     return (
                       <tr
                         key={item.id}
-                        className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                        className={`transition-colors ${
+                          isRemoved
+                            ? 'bg-red-50/50 dark:bg-red-950/20'
+                            : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40'
+                        }`}
                       >
                         <td className="py-3 px-4 font-mono text-xs font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">
                           <span>{item.courseCode}</span>
-                          {track && (
+                          {isRemoved ? (
+                            <span className="ml-2 font-sans font-bold text-red-700 dark:text-red-400">
+                              Removed
+                            </span>
+                          ) : track ? (
                             <span className={`ml-2 font-sans font-bold ${TRACK_TEXT_COLORS[track]}`}>
                               {track}
                             </span>
-                          )}
+                          ) : null}
                         </td>
                         <td className="py-3 px-4">
                           {catalogCourse ? (
@@ -322,18 +380,27 @@ export function MyCoursesView({
                               {item.courseName}
                             </button>
                           ) : (
-                            <span className="font-medium text-slate-900 dark:text-white">
-                              {item.courseName}
-                            </span>
+                            <div>
+                              <span className="font-medium text-slate-700 dark:text-slate-300 line-through">
+                                {item.courseName}
+                              </span>
+                              <p className="text-xs text-red-600 dark:text-red-400 font-medium mt-0.5">
+                                {item.courseCode} has been removed
+                              </p>
+                            </div>
                           )}
                         </td>
                         <td className="py-3 px-4 whitespace-nowrap text-xs font-medium">
-                          <span className={CATEGORY_TEXT_COLORS[cat] ?? 'text-slate-600 dark:text-slate-400'}>
-                            {formatCategory(cat)}
-                          </span>
+                          {isRemoved ? (
+                            <span className="text-red-600 dark:text-red-400">Unavailable</span>
+                          ) : (
+                            <span className={CATEGORY_TEXT_COLORS[cat] ?? 'text-slate-600 dark:text-slate-400'}>
+                              {catalogCourse?.creditsKnown === false ? '—' : formatCategory(cat)}
+                            </span>
+                          )}
                         </td>
                         <td className="py-3 px-4 text-right font-mono tabular-nums font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap">
-                          {catalogCourse?.creditsKnown === false ? '—' : item.credits}
+                          {isRemoved || catalogCourse?.creditsKnown === false ? '—' : item.credits}
                         </td>
                         <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-600 dark:text-slate-300 whitespace-nowrap">
                           {count}

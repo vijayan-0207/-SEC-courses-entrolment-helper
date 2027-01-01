@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { BellRing, Check, Copy, X, ChevronDown, ChevronUp } from 'lucide-react';
 import type { Enrollment } from '../types/course';
+import { COURSE_MAP } from '../data/courses';
 import {
   copyTextToClipboard,
   formatCountdown,
@@ -36,7 +37,15 @@ export function EnrollmentNotificationBar({
   const [expanded, setExpanded] = useState(true);
 
   const sorted = useMemo(
-    () => [...enrollments].sort((a, b) => a.courseCode.localeCompare(b.courseCode)),
+    () =>
+      [...enrollments]
+        .filter((item) => COURSE_MAP.has(item.courseCode))
+        .sort((a, b) => a.courseCode.localeCompare(b.courseCode)),
+    [enrollments],
+  );
+
+  const removedCount = useMemo(
+    () => enrollments.filter((item) => !COURSE_MAP.has(item.courseCode)).length,
     [enrollments],
   );
 
@@ -95,7 +104,12 @@ export function EnrollmentNotificationBar({
               <p className="text-xs text-slate-600 dark:text-slate-400">
                 {sorted.length > 0
                   ? `${sorted.length} enrolled ${sorted.length === 1 ? 'course' : 'courses'} ready to copy for quick registration.`
-                  : 'No courses enrolled yet — select courses from the catalog to copy their codes here.'}
+                  : 'No active courses enrolled yet — select courses from the 204-course catalog to copy their codes here.'}
+                {removedCount > 0 && (
+                  <span className="ml-1.5 text-red-600 dark:text-red-400 font-medium">
+                    ({removedCount} removed {removedCount === 1 ? 'course' : 'courses'} excluded)
+                  </span>
+                )}
               </p>
             </div>
           </div>

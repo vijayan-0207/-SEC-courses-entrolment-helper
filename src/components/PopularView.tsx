@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Check, Plus, Loader2, Users } from 'lucide-react';
 import type { Course, CourseStat, Enrollment } from '../types/course';
-import { COURSES, CATEGORY_TEXT_COLORS, formatCategory } from '../data/courses';
+import { COURSES, COURSE_MAP, CATEGORY_TEXT_COLORS, formatCategory } from '../data/courses';
 import { TRACK_TEXT_COLORS } from '../data/sbcFc';
 
 interface PopularViewProps {
@@ -45,12 +45,18 @@ export function PopularView({
   );
 
   const totalSeatsFilled = useMemo(
-    () => Object.values(statsMap).reduce((sum, s) => sum + s.enrolledCount, 0),
+    () =>
+      Object.values(statsMap)
+        .filter((s) => COURSE_MAP.has(s.courseCode))
+        .reduce((sum, s) => sum + s.enrolledCount, 0),
     [statsMap],
   );
 
   const activeCoursesCount = useMemo(
-    () => Object.values(statsMap).filter((s) => s.enrolledCount > 0).length,
+    () =>
+      Object.values(statsMap).filter(
+        (s) => COURSE_MAP.has(s.courseCode) && s.enrolledCount > 0,
+      ).length,
     [statsMap],
   );
 
