@@ -29,8 +29,6 @@ interface CurriculumUploadModalProps {
 
 const KNOWN_DEPARTMENTS = [
   'AGRI',
-  'AIDS',
-  'AIML',
   'BME',
   'CHEM',
   'CIVIL',
@@ -324,7 +322,7 @@ export function CurriculumUploadModal({
                     type="text"
                     value={department}
                     onChange={(e) => setDepartment(e.target.value)}
-                    placeholder="e.g. AIDS, ECE, IT, MECH"
+                    placeholder="e.g. ECE, IT, MECH"
                     required
                     className="w-full h-10 px-3 text-sm rounded-lg bg-[#F7F8F7] dark:bg-[#0E1311] border border-[#DCE0DC] dark:border-[#2C3430] text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-pine-700/25 focus:border-pine-700"
                   />

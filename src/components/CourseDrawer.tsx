@@ -9,6 +9,7 @@ import {
   RefreshCw,
   Copy,
   Search,
+  NotebookPen,
 } from 'lucide-react';
 import type { Course, CurriculumDept, EnrolledStudentRecord } from '../types/course';
 import {
@@ -20,7 +21,10 @@ import {
   parseRequisiteCodes,
 } from '../data/courses';
 import { TRACK_TEXT_COLORS } from '../data/sbcFc';
-import { fetchEnrolledStudentsForCourse } from '../lib/enrollmentService';
+import {
+  fetchEnrolledStudentsForCourse,
+  MAX_ENROLLMENT_NOTE_LEN,
+} from '../lib/enrollmentService';
 import { copyTextToClipboard } from '../lib/notifications';
 
 interface CourseDrawerProps {
@@ -31,9 +35,11 @@ interface CourseDrawerProps {
   isMutating: boolean;
   isAdmin: boolean;
   maxEnrolledInCatalog: number;
+  note?: string;
   onClose: () => void;
   onToggleEnroll: (course: Course) => void;
   onSelectCourse: (course: Course) => void;
+  onSaveNote?: (courseCode: string, note: string) => Promise<void>;
 }
 
 function formatEnrolledTime(date: Date | null): string {
@@ -54,9 +60,11 @@ export function CourseDrawer({
   isMutating,
   isAdmin,
   maxEnrolledInCatalog,
+  note = '',
   onClose,
   onToggleEnroll,
   onSelectCourse,
+  onSaveNote,
 }: CourseDrawerProps) {
   const [roster, setRoster] = useState<EnrolledStudentRecord[]>([]);
   const [rosterLoading, setRosterLoading] = useState(false);
@@ -64,8 +72,19 @@ export function CourseDrawer({
   const [copiedRoster, setCopiedRoster] = useState(false);
   const [rosterSearchOpen, setRosterSearchOpen] = useState(false);
   const [rosterQuery, setRosterQuery] = useState('');
+  const [noteDraft, setNoteDraft] = useState(note);
+  const [savingNote, setSavingNote] = useState(false);
+  const [noteSaved, setNoteSaved] = useState(false);
 
   const courseCode = course?.code ?? null;
+
+  useEffect(() => {
+    setNoteDraft(note);
+  }, [courseCode, note]);
+
+  useEffect(() => {
+    setNoteSaved(false);
+  }, [courseCode]);
 
   const loadRoster = useCallback(async (code: string, forceRefresh = false) => {
     setRosterLoading(true);
@@ -303,19 +322,19 @@ export function CourseDrawer({
               </h3>
               <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
                 {course.creditsKnown === false
-                  ? 'Not listed in CSE or CSE(CS) sheet'
+                  ? 'Not listed in CSE, CSE(CS), AIDS, or AIML sheet'
                   : formatCategory(getCourseCategoryForDept(course, curriculumDept))}
               </p>
-              {course.deptCategory?.CSE &&
-                course.deptCategory?.['CSE(CS)'] &&
-                course.deptCategory.CSE !== course.deptCategory['CSE(CS)'] && (
+              {course.deptCategory &&
+                new Set(Object.values(course.deptCategory)).size > 1 && (
                   <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-                    CSE: {formatCategory(course.deptCategory.CSE)} · CSE(CS):{' '}
-                    {formatCategory(course.deptCategory['CSE(CS)'])}
+                    {Object.entries(course.deptCategory)
+                      .map(([dept, cat]) => `${dept}: ${formatCategory(cat)}`)
+                      .join(' · ')}
                   </p>
                 )}
               <p className="mt-1 text-[11px] text-zinc-400 dark:text-zinc-500">
-                Source: {formatCreditSource(course.creditSource)}
+                Source: {formatCreditSource(course.eligibleDepts)}
               </p>
             </div>
             <div>
@@ -498,11 +517,73 @@ export function CourseDrawer({
 
         <div className="p-6 border-t border-[#E3E6E2] dark:border-[#242B28] bg-[#F8F9F8] dark:bg-[#101513]">
           {isEnrolled ? (
-            <div className="space-y-3">
+            <div className="space-y-3.5">
               <div className="flex items-center gap-2 text-sm font-medium text-pine-700 dark:text-emerald-400">
                 <Check className="w-4 h-4 shrink-0" />
                 Shortlisted in your account
               </div>
+
+              {onSaveNote && (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const trimmedNext = noteDraft.trim().slice(0, MAX_ENROLLMENT_NOTE_LEN);
+                    if (trimmedNext === note.trim()) return;
+                    setSavingNote(true);
+                    setNoteSaved(false);
+                    try {
+                      await onSaveNote(course.code, trimmedNext);
+                      setNoteSaved(true);
+                      window.setTimeout(() => setNoteSaved(false), 2200);
+                    } catch {
+                      // Error toast already shown by parent; keep draft text intact
+                    } finally {
+                      setSavingNote(false);
+                    }
+                  }}
+                  className="space-y-1.5"
+                >
+                  <label
+                    htmlFor="drawer-course-note"
+                    className="flex items-center justify-between text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <NotebookPen className="w-3.5 h-3.5 text-pine-700 dark:text-emerald-400" />
+                      Personal note (teacher / slot)
+                    </span>
+                    <span className="font-mono text-[10px] tabular-nums text-zinc-400">
+                      {noteDraft.length}/{MAX_ENROLLMENT_NOTE_LEN}
+                    </span>
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="drawer-course-note"
+                      type="text"
+                      maxLength={MAX_ENROLLMENT_NOTE_LEN}
+                      value={noteDraft}
+                      onChange={(e) => {
+                        setNoteDraft(e.target.value);
+                        if (noteSaved) setNoteSaved(false);
+                      }}
+                      placeholder="e.g. Prof. Karthik · Slot A1"
+                      className="flex-1 min-w-0 h-9 px-3 text-xs rounded-lg border border-[#DCE0DC] dark:border-[#2C3430] bg-white dark:bg-[#141917] text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-pine-700/25 focus:border-pine-700"
+                    />
+                    <button
+                      type="submit"
+                      disabled={savingNote || noteDraft.trim() === note.trim()}
+                      className="h-9 px-3 rounded-lg bg-pine-700 hover:bg-pine-800 dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-zinc-950 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+                    >
+                      {savingNote ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : noteSaved ? (
+                        <Check className="w-3.5 h-3.5" />
+                      ) : null}
+                      {noteSaved ? 'Saved' : 'Save'}
+                    </button>
+                  </div>
+                </form>
+              )}
+
               <button
                 type="button"
                 disabled={isMutating}

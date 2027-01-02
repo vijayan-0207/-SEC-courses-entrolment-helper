@@ -63,6 +63,11 @@
           "type": "string",
           "format": "date-time",
           "description": "Server timestamp when the student enrolled."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Optional private student note for the course (e.g. preferred teacher, slot, or reminder)."
         }
       },
       "required": ["userId", "courseCode", "courseName", "category", "credits", "enrolledAt"]

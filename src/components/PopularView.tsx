@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Check, Plus, Loader2, Users } from 'lucide-react';
+import { Check, Plus, Loader2, Users, ArrowLeft } from 'lucide-react';
 import type { Course, CourseStat, CurriculumDept, Enrollment } from '../types/course';
 import {
   CATEGORY_TEXT_COLORS,
@@ -17,6 +17,7 @@ interface PopularViewProps {
   loadingStats: boolean;
   onSelectCourse: (course: Course) => void;
   onToggleEnroll: (course: Course) => void;
+  onBackToCatalog: () => void;
 }
 
 export function PopularView({
@@ -28,6 +29,7 @@ export function PopularView({
   loadingStats,
   onSelectCourse,
   onToggleEnroll,
+  onBackToCatalog,
 }: PopularViewProps) {
   const [onlyActive, setOnlyActive] = useState(true);
 
@@ -75,9 +77,17 @@ export function PopularView({
 
   return (
     <div className="space-y-6 animate-settle">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-5 border-b border-[#E3E6E2] dark:border-[#242B28]">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-5 border-b border-zinc-200 dark:border-zinc-800">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50 text-balance">
+          <button
+            type="button"
+            onClick={onBackToCatalog}
+            className="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-pine-700 dark:text-zinc-400 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Back to Course Catalog
+          </button>
+          <h1 className="font-display text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50 text-balance">
             Most Enrolled Courses
           </h1>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
@@ -92,13 +102,13 @@ export function PopularView({
           </p>
         </div>
 
-        <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#E9ECE8] dark:bg-[#19201D] self-start sm:self-auto">
+        <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-zinc-100 dark:bg-[#171E23] self-start sm:self-auto">
           <button
             type="button"
             onClick={() => setOnlyActive(true)}
             className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
               onlyActive
-                ? 'bg-white dark:bg-[#101513] text-zinc-900 dark:text-zinc-50 shadow-sm'
+                ? 'bg-white dark:bg-[#0B0F12] text-zinc-900 dark:text-zinc-50 shadow-sm'
                 : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
             }`}
           >
@@ -109,7 +119,7 @@ export function PopularView({
             onClick={() => setOnlyActive(false)}
             className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
               !onlyActive
-                ? 'bg-white dark:bg-[#101513] text-zinc-900 dark:text-zinc-50 shadow-sm'
+                ? 'bg-white dark:bg-[#0B0F12] text-zinc-900 dark:text-zinc-50 shadow-sm'
                 : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
             }`}
           >
@@ -118,7 +128,7 @@ export function PopularView({
         </div>
       </div>
 
-      <div className="bg-white dark:bg-[#141917] border border-[#E3E6E2] dark:border-[#242B28] rounded-xl overflow-hidden">
+      <div className="bg-white dark:bg-[#12181C] border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
         {loadingStats ? (
           <div className="divide-y divide-[#EBEEEA] dark:divide-[#202623]">
             {Array.from({ length: 6 }).map((_, idx) => (
@@ -149,7 +159,7 @@ export function PopularView({
             </button>
           </div>
         ) : (
-          <div className="divide-y divide-[#EBEEEA] dark:divide-[#202623]">
+          <div className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
             {ranked.map(({ course, count }, idx) => {
               const isEnrolled = Boolean(userEnrollments[course.code]);
               const isBusy = mutatingCodes.has(course.code);
@@ -159,7 +169,7 @@ export function PopularView({
               return (
                 <div
                   key={course.code}
-                  className="px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center gap-4 hover:bg-[#F7F9F7] dark:hover:bg-[#19201D] transition-colors"
+                  className="px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center gap-4 hover:bg-zinc-50/80 dark:hover:bg-[#171E23] transition-colors"
                 >
                   <div className="flex items-start gap-4 flex-1 min-w-0">
                     <span className="font-mono tabular-nums text-sm font-semibold text-zinc-400 dark:text-zinc-500 w-7 shrink-0 pt-0.5">

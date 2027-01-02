@@ -10,6 +10,7 @@ import {
   runTransaction,
   serverTimestamp,
   setDoc,
+  updateDoc,
   where,
   type Unsubscribe,
 } from 'firebase/firestore';
@@ -39,6 +40,7 @@ export const MAX_BATCH_LEN = 20;
 export const MAX_TERM_TYPE_LEN = 20;
 export const MAX_SUBMISSION_CONTENT_LEN = 250000;
 export const MAX_SUBMISSION_COURSES = 2000;
+export const MAX_ENROLLMENT_NOTE_LEN = 200;
 
 const COURSE_STATS_COLLECTION = 'courseStats';
 const ENROLLMENTS_COLLECTION = 'enrollments';
@@ -126,6 +128,7 @@ export function subscribeUserEnrollments(
           category: String(data.category ?? ''),
           credits: typeof data.credits === 'number' ? data.credits : 0,
           enrolledAt,
+          note: typeof data.note === 'string' ? data.note : '',
         };
       });
       onData(next);
@@ -248,6 +251,36 @@ export async function dropCourse(userId: string, courseCode: string): Promise<vo
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `${ENROLLMENTS_COLLECTION}/${enrollmentId}`);
+  }
+}
+
+/**
+ * Updates the signed-in student's optional personal note (e.g. preferred teacher, slot)
+ * on one of their enrolled courses. Persists only on explicit save actions.
+ */
+export async function updateEnrollmentNote(
+  userId: string,
+  courseCode: string,
+  rawNote: string,
+): Promise<string> {
+  if (!UID_PATTERN.test(userId) || userId.length < 1 || userId.length > 128) {
+    throw new Error('Invalid user identifier.');
+  }
+  if (!COURSE_CODE_PATTERN.test(courseCode)) {
+    throw new Error('Invalid course code.');
+  }
+
+  const enrollmentId = `${userId}_${courseCode}`;
+  const enrollmentRef = doc(db, ENROLLMENTS_COLLECTION, enrollmentId);
+  const sanitized = sanitizeString(rawNote, MAX_ENROLLMENT_NOTE_LEN);
+
+  try {
+    await updateDoc(enrollmentRef, {
+      note: sanitized,
+    });
+    return sanitized;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `${ENROLLMENTS_COLLECTION}/${enrollmentId}`);
   }
 }
 
@@ -517,6 +550,7 @@ export async function fetchStudentEnrollmentsByRegn(
             category: String(data.category ?? ''),
             credits: typeof data.credits === 'number' ? data.credits : 0,
             enrolledAt,
+            note: typeof data.note === 'string' ? data.note : '',
           });
         });
         enrollments.sort((a, b) => a.courseCode.localeCompare(b.courseCode));

@@ -11,9 +11,7 @@ export type CourseCategory =
 
 export type CourseTrack = 'SBC' | 'FC';
 
-export type CurriculumDept = 'CSE' | 'CSE(CS)';
-
-export type CreditSource = 'CSE' | 'CSE(CS)' | 'BOTH';
+export type CurriculumDept = 'CSE' | 'CSE(CS)' | 'AIDS' | 'AIML';
 
 export interface Course {
   code: string;
@@ -23,7 +21,7 @@ export interface Course {
   req: string;
   track?: CourseTrack;
   creditsKnown?: boolean;
-  creditSource?: CreditSource;
+  eligibleDepts?: CurriculumDept[];
   deptCategory?: Partial<Record<CurriculumDept, CourseCategory>>;
 }
 
@@ -41,6 +39,7 @@ export interface Enrollment {
   category: string;
   credits: number;
   enrolledAt?: Date | null;
+  note?: string;
 }
 
 export interface StudentProfile {
@@ -78,7 +77,7 @@ export interface CurriculumSubmission {
   submittedAt: Date | null;
 }
 
-export type ViewTab = 'catalog' | 'enrolled' | 'popular';
+export type ViewTab = 'catalog' | 'enrolled' | 'popular' | 'about' | 'help';
 
 export type SortKey = 'code' | 'name' | 'category' | 'track' | 'credits' | 'enrolled';
 

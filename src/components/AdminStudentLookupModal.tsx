@@ -8,6 +8,7 @@ import {
   Check,
   AlertTriangle,
   ArrowUpRight,
+  NotebookPen,
 } from 'lucide-react';
 import type { AdminStudentLookupResult, Course } from '../types/course';
 import { COURSE_MAP, CATEGORY_TEXT_COLORS, formatCategory } from '../data/courses';
@@ -118,7 +119,8 @@ export function AdminStudentLookupModal({
         const status = course ? course.track ?? 'Available' : 'Removed';
         const credits =
           course && course.creditsKnown !== false ? `${course.credits} cr` : '— cr';
-        return `${enr.courseCode}\t${enr.courseName}\t${status}\t${credits}`;
+        const noteSuffix = enr.note?.trim() ? `\t${enr.note.trim()}` : '';
+        return `${enr.courseCode}\t${enr.courseName}\t${status}\t${credits}${noteSuffix}`;
       }),
     ];
     const ok = await copyTextToClipboard(lines.join('\n'));
@@ -398,6 +400,12 @@ export function AdminStudentLookupModal({
                                 {' · '}
                                 Enrolled {formatEnrolledTime(enr.enrolledAt)}
                               </p>
+                              {enr.note?.trim() && (
+                                <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400 inline-flex items-start gap-1.5">
+                                  <NotebookPen className="w-3.5 h-3.5 text-pine-700 dark:text-emerald-400 shrink-0 mt-0.5" />
+                                  <span className="break-words">{enr.note.trim()}</span>
+                                </p>
+                              )}
                             </div>
 
                             {matched && (

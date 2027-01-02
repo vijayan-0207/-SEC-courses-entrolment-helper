@@ -1,16 +1,18 @@
 import type {
   Course,
   CourseCategory,
-  CreditSource,
+  CourseTrack,
   CurriculumDept,
 } from '../types/course';
 import { SBC_FC_ENTRIES } from './sbcFc';
 
 /**
  * Base college course catalog with verified credits, categories & requisites
- * sourced from two official department curriculum sheets:
- *   1. CSE curriculum HTML (previously uploaded)
+ * sourced from four official department curriculum sheets:
+ *   1. CSE curriculum HTML
  *   2. CSE(CS) curriculum sheet (Cyber Security)
+ *   3. AIDS curriculum sheet (Artificial Intelligence & Data Science)
+ *   4. AIML curriculum sheet (Artificial Intelligence & Machine Learning)
  * Only courses present in the official 204-course SBC/FC list are exposed in COURSES.
  */
 const BASE_COURSES: Course[] = [
@@ -187,6 +189,13 @@ const BASE_COURSES: Course[] = [
   { code: '19EC602', name: 'Introduction to Micro Electro Mechanical Systems', category: 'OPEN ELECTIVE', credits: 3, req: '-' },
   { code: '19EC603', name: 'Fuzzy Logic Systems and ANN', category: 'OPEN ELECTIVE', credits: 3, req: '-' },
   { code: '19EC604', name: 'Consumer Electronics', category: 'OPEN ELECTIVE', credits: 3, req: '-' },
+  // Added from AIDS curriculum sheet (6 newly matched SBC/FC courses)
+  { code: '19AI555', name: 'Exploratory Data Analysis', category: 'PROFESSIONAL ELECTIVE', credits: 3, req: '-' },
+  { code: '19AM401', name: 'Time Series Analysis and Forecasting', category: 'PROFESSIONAL ELECTIVE', credits: 4, req: '-' },
+  { code: '19CS549', name: 'UI and UX Design', category: 'PROFESSIONAL ELECTIVE', credits: 3, req: '-' },
+  { code: '19EC408', name: 'Microprocessor and Microcontroller', category: 'PROFESSIONAL ELECTIVE', credits: 4, req: '-' },
+  { code: '19EC503', name: 'Digital Image Processing', category: 'PROFESSIONAL ELECTIVE', credits: 3, req: '-' },
+  { code: '19MA219', name: 'Transforms and its Applications', category: 'BASIC SCIENCES', credits: 4, req: '-' },
 ];
 
 const CSE_ONLY_SBC_FC = new Set(['19CS409', '19MA201', '19MA206']);
@@ -197,6 +206,49 @@ const CSE_CS_ONLY_SBC_FC = new Set([
   '19AI540', '19AI547', '19AI550', '19AM509', '19CS416', '19CS417', '19CS418', '19CS419',
   '19CS420', '19CS421', '19CS529', '19CS545', '19CS547', '19CS570', '19CS579', '19CS581',
   '19CS582', '19CS583', '19CY601', '19EC601', '19EC602', '19EC603', '19EC604',
+]);
+
+const AIDS_ONLY_SBC_FC = new Set([
+  '19AI555', '19AM401', '19CS549', '19EC408', '19EC503', '19MA219',
+]);
+
+/**
+ * Exact intersection of the AIDS curriculum sheet with the 204-course SBC/FC list (105 courses).
+ */
+const AIDS_SBC_FC_CODES = new Set([
+  '19AI301', '19AI302', '19AI303', '19AI304', '19AI305', '19AI307', '19AI403', '19AI404',
+  '19AI405', '19AI406', '19AI407', '19AI408', '19AI409', '19AI410', '19AI411', '19AI412',
+  '19AI413', '19AI414', '19AI505', '19AI509', '19AI513', '19AI516', '19AI517', '19AI533',
+  '19AI534', '19AI539', '19AI540', '19AI541', '19AI545', '19AI547', '19AI550', '19AI553',
+  '19AI555', '19AM401', '19AM508', '19AM509', '19CS305', '19CS404', '19CS405', '19CS406',
+  '19CS407', '19CS408', '19CS409', '19CS415', '19CS416', '19CS417', '19CS418', '19CS419',
+  '19CS420', '19CS421', '19CS529', '19CS545', '19CS547', '19CS549', '19CS570', '19CS579',
+  '19CS581', '19CS582', '19CS583', '19CY601', '19EC408', '19EC503', '19EC601', '19EC602',
+  '19EC603', '19EC604', '19EE305', '19EE309', '19EE404', '19EN101', '19EN105', '19EN108',
+  '19EN605', '19EN616', '19EN619', '19EN624', '19EY708', '19EY709', '19EY710', '19EY711',
+  '19EY712', '19GE624', '19GE625', '19GE626', '19GE627', '19GE628', '19GE629', '19HS602',
+  '19HS801', '19MA211', '19MA219', '19MA220', '19MA222', '19ME529', '19ME533', '19MS154',
+  '19MS155', '19MS156', '19PH601', '19PH602', '19PH603', '19PH604', '19TD604', '19TD608',
+  '19TD609',
+]);
+
+/**
+ * Exact intersection of the AIML curriculum sheet with the 204-course SBC/FC list (103 courses).
+ */
+const AIML_SBC_FC_CODES = new Set([
+  '19AI301', '19AI302', '19AI303', '19AI304', '19AI305', '19AI307', '19AI403', '19AI404',
+  '19AI405', '19AI406', '19AI407', '19AI408', '19AI409', '19AI410', '19AI411', '19AI412',
+  '19AI413', '19AI414', '19AI505', '19AI509', '19AI513', '19AI516', '19AI517', '19AI533',
+  '19AI534', '19AI539', '19AI540', '19AI541', '19AI545', '19AI547', '19AI550', '19AI553',
+  '19AI555', '19AM401', '19AM508', '19AM509', '19CS305', '19CS404', '19CS405', '19CS406',
+  '19CS407', '19CS408', '19CS409', '19CS415', '19CS416', '19CS417', '19CS418', '19CS419',
+  '19CS420', '19CS421', '19CS529', '19CS545', '19CS547', '19CS549', '19CS570', '19CS579',
+  '19CS581', '19CS582', '19CS583', '19CY601', '19EC601', '19EC602', '19EC603', '19EC604',
+  '19EE305', '19EE309', '19EE404', '19EN101', '19EN105', '19EN108', '19EN605', '19EN616',
+  '19EN619', '19EN624', '19EY708', '19EY709', '19EY710', '19EY711', '19EY712', '19GE624',
+  '19GE625', '19GE626', '19GE627', '19GE628', '19GE629', '19HS602', '19HS801', '19MA211',
+  '19MA219', '19MA220', '19MA222', '19ME529', '19ME533', '19MS154', '19MS155', '19MS156',
+  '19PH601', '19PH602', '19PH603', '19PH604', '19TD604', '19TD608', '19TD609',
 ]);
 
 /**
@@ -214,35 +266,107 @@ const CSE_CS_CATEGORY_OVERRIDES: Record<string, CourseCategory> = {
   '19MA220': 'BASIC SCIENCES',
 };
 
+/**
+ * Exact category differences between BASE_COURSES and the AIDS curriculum sheet.
+ * Credit weights are 100% identical across all overlapping courses.
+ */
+const AIDS_CATEGORY_OVERRIDES: Record<string, CourseCategory> = {
+  '19AI307': 'ENGINEERING SCIENCES',
+  '19AI403': 'PROFESSIONAL CORE',
+  '19AI406': 'PROFESSIONAL CORE',
+  '19AI407': 'PROFESSIONAL CORE',
+  '19AI409': 'PROFESSIONAL CORE',
+  '19AI411': 'PROFESSIONAL CORE',
+  '19AI412': 'PROFESSIONAL CORE',
+  '19AI413': 'PROFESSIONAL CORE',
+  '19AI541': 'PROFESSIONAL ELECTIVE',
+  '19AI545': 'PROFESSIONAL ELECTIVE',
+  '19AI547': 'PROFESSIONAL ELECTIVE',
+  '19AI553': 'PROFESSIONAL ELECTIVE',
+  '19AM508': 'PROFESSIONAL ELECTIVE',
+  '19CS305': 'PROFESSIONAL ELECTIVE',
+  '19CS407': 'PROFESSIONAL ELECTIVE',
+  '19CS408': 'PROFESSIONAL ELECTIVE',
+  '19CS409': 'PROFESSIONAL ELECTIVE',
+  '19CS415': 'PROFESSIONAL ELECTIVE',
+  '19CS416': 'PROFESSIONAL ELECTIVE',
+  '19CS417': 'PROFESSIONAL ELECTIVE',
+  '19CS418': 'PROFESSIONAL ELECTIVE',
+  '19CS419': 'PROFESSIONAL ELECTIVE',
+  '19MA211': 'PROFESSIONAL CORE',
+  '19MA220': 'BASIC SCIENCES',
+};
+
+/**
+ * Exact category differences between BASE_COURSES and the AIML curriculum sheet.
+ * Credit weights are 100% identical across all overlapping courses.
+ */
+const AIML_CATEGORY_OVERRIDES: Record<string, CourseCategory> = {
+  '19AI307': 'ENGINEERING SCIENCES',
+  '19AI406': 'PROFESSIONAL CORE',
+  '19AI409': 'PROFESSIONAL CORE',
+  '19AI411': 'PROFESSIONAL CORE',
+  '19AI413': 'PROFESSIONAL CORE',
+  '19AI505': 'PROFESSIONAL CORE',
+  '19AI541': 'PROFESSIONAL ELECTIVE',
+  '19AI545': 'PROFESSIONAL ELECTIVE',
+  '19AI547': 'PROFESSIONAL ELECTIVE',
+  '19AI553': 'PROFESSIONAL ELECTIVE',
+  '19AM508': 'PROFESSIONAL ELECTIVE',
+  '19CS305': 'PROFESSIONAL ELECTIVE',
+  '19CS407': 'PROFESSIONAL ELECTIVE',
+  '19CS408': 'PROFESSIONAL ELECTIVE',
+  '19CS409': 'PROFESSIONAL ELECTIVE',
+  '19CS415': 'PROFESSIONAL ELECTIVE',
+  '19CS416': 'PROFESSIONAL ELECTIVE',
+  '19CS417': 'PROFESSIONAL ELECTIVE',
+  '19CS418': 'PROFESSIONAL ELECTIVE',
+  '19CS419': 'PROFESSIONAL ELECTIVE',
+  '19MA211': 'BASIC SCIENCES',
+  '19MA220': 'BASIC SCIENCES',
+};
+
 const BASE_COURSE_MAP = new Map(BASE_COURSES.map((c) => [c.code, c]));
 
 /**
  * Available catalog strictly restricted to the official 204-course SBC/FC list.
- * Courses present in CSE or CSE(CS) curricula retain their exact credits, requisites,
- * source sheet attribution, and department-specific categories.
+ * Courses present in CSE, CSE(CS), AIDS, or AIML curricula retain their exact credits,
+ * requisites, eligible departments, and department-specific categories.
  */
 export const COURSES: Course[] = SBC_FC_ENTRIES.map((entry) => {
   const base = BASE_COURSE_MAP.get(entry.code);
   if (base) {
-    let creditSource: CreditSource = 'BOTH';
-    if (CSE_ONLY_SBC_FC.has(entry.code)) creditSource = 'CSE';
-    else if (CSE_CS_ONLY_SBC_FC.has(entry.code)) creditSource = 'CSE(CS)';
+    const eligibleDepts: CurriculumDept[] = [];
+    const deptCategory: Partial<Record<CurriculumDept, CourseCategory>> = {};
 
-    const csOverride = CSE_CS_CATEGORY_OVERRIDES[entry.code];
-    const deptCategory: Partial<Record<CurriculumDept, CourseCategory>> = csOverride
-      ? { CSE: base.category, 'CSE(CS)': csOverride }
-      : creditSource === 'CSE'
-      ? { CSE: base.category }
-      : creditSource === 'CSE(CS)'
-      ? { 'CSE(CS)': base.category }
-      : { CSE: base.category, 'CSE(CS)': base.category };
+    const inCse = !CSE_CS_ONLY_SBC_FC.has(entry.code) && !AIDS_ONLY_SBC_FC.has(entry.code);
+    const inCseCs = !CSE_ONLY_SBC_FC.has(entry.code) && !AIDS_ONLY_SBC_FC.has(entry.code);
+    const inAids = AIDS_SBC_FC_CODES.has(entry.code);
+    const inAiml = AIML_SBC_FC_CODES.has(entry.code);
+
+    if (inCse) {
+      eligibleDepts.push('CSE');
+      deptCategory.CSE = base.category;
+    }
+    if (inCseCs) {
+      eligibleDepts.push('CSE(CS)');
+      deptCategory['CSE(CS)'] = CSE_CS_CATEGORY_OVERRIDES[entry.code] ?? base.category;
+    }
+    if (inAids) {
+      eligibleDepts.push('AIDS');
+      deptCategory.AIDS = AIDS_CATEGORY_OVERRIDES[entry.code] ?? base.category;
+    }
+    if (inAiml) {
+      eligibleDepts.push('AIML');
+      deptCategory.AIML = AIML_CATEGORY_OVERRIDES[entry.code] ?? base.category;
+    }
 
     return {
       ...base,
       name: base.name,
       track: entry.track,
       creditsKnown: true,
-      creditSource,
+      eligibleDepts,
       deptCategory,
     };
   }
@@ -258,17 +382,23 @@ export const COURSES: Course[] = SBC_FC_ENTRIES.map((entry) => {
 });
 
 export function resolveCurriculumDept(department?: string | null): CurriculumDept {
-  return (department ?? '').trim().toUpperCase() === 'CSE(CS)' ? 'CSE(CS)' : 'CSE';
+  const normalized = (department ?? '').trim().toUpperCase();
+  if (normalized === 'CSE(CS)') return 'CSE(CS)';
+  if (normalized === 'AIDS') return 'AIDS';
+  if (normalized === 'AIML') return 'AIML';
+  return 'CSE';
 }
 
 /**
  * Returns the department when its official curriculum sheet is loaded for strict intersection
- * with the 204-course SBC/FC list ('CSE' => 63 courses, 'CSE(CS)' => 99 courses), or null otherwise.
+ * with the 204-course SBC/FC list ('CSE' => 63, 'CSE(CS)' => 99, 'AIDS' => 105, 'AIML' => 103), or null otherwise.
  */
 export function getRestrictedDeptList(department?: string | null): CurriculumDept | null {
   const normalized = (department ?? '').trim().toUpperCase();
   if (normalized === 'CSE') return 'CSE';
   if (normalized === 'CSE(CS)') return 'CSE(CS)';
+  if (normalized === 'AIDS') return 'AIDS';
+  if (normalized === 'AIML') return 'AIML';
   return null;
 }
 
@@ -278,10 +408,27 @@ export function isCourseEligibleForDept(
 ): boolean {
   const restrictedDept = getRestrictedDeptList(department);
   if (!restrictedDept) return true;
-  if (restrictedDept === 'CSE') {
-    return course.creditSource === 'CSE' || course.creditSource === 'BOTH';
-  }
-  return course.creditSource === 'CSE(CS)' || course.creditSource === 'BOTH';
+  return course.eligibleDepts?.includes(restrictedDept) ?? false;
+}
+
+/**
+ * Returns the strictly allotted Term-1 track when a student is assigned only 'SBC' or only 'FC'.
+ * Returns null for 'SBC & FC' or when no student allocation is linked.
+ */
+export function getRestrictedTrack(termType?: string | null): CourseTrack | null {
+  const normalized = (termType ?? '').trim().toUpperCase();
+  if (normalized === 'SBC') return 'SBC';
+  if (normalized === 'FC') return 'FC';
+  return null;
+}
+
+export function isCourseEligibleForTrack(
+  course: Course,
+  termType?: string | null,
+): boolean {
+  const restrictedTrack = getRestrictedTrack(termType);
+  if (!restrictedTrack) return true;
+  return course.track === restrictedTrack;
 }
 
 export function getCourseCategoryForDept(
@@ -291,11 +438,17 @@ export function getCourseCategoryForDept(
   return course.deptCategory?.[dept] ?? course.category;
 }
 
-export function formatCreditSource(source?: CreditSource): string {
-  if (source === 'CSE') return 'CSE curriculum';
-  if (source === 'CSE(CS)') return 'CSE(CS) curriculum';
-  if (source === 'BOTH') return 'CSE & CSE(CS) curricula';
-  return 'Not listed in CSE or CSE(CS) sheet';
+export function formatCreditSource(eligibleDepts?: CurriculumDept[]): string {
+  if (!eligibleDepts || eligibleDepts.length === 0) {
+    return 'Not listed in CSE, CSE(CS), AIDS, or AIML sheet';
+  }
+  if (eligibleDepts.length === 1) {
+    return `${eligibleDepts[0]} curriculum`;
+  }
+  if (eligibleDepts.length === 2) {
+    return `${eligibleDepts[0]} & ${eligibleDepts[1]} curricula`;
+  }
+  return `${eligibleDepts.slice(0, -1).join(', ')} & ${eligibleDepts[eligibleDepts.length - 1]} curricula`;
 }
 
 export const COURSE_MAP: Map<string, Course> = new Map(

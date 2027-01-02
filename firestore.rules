@@ -59,7 +59,7 @@ service cloud.firestore {
 
     function isValidEnrollment(data, enrollmentId) {
       return data.keys().hasAll(['userId', 'courseCode', 'courseName', 'category', 'credits', 'enrolledAt']) &&
-        data.keys().hasOnly(['userId', 'courseCode', 'courseName', 'category', 'credits', 'enrolledAt']) &&
+        data.keys().hasOnly(['userId', 'courseCode', 'courseName', 'category', 'credits', 'enrolledAt', 'note']) &&
         data.userId is string &&
         data.userId.size() >= 1 &&
         data.userId.size() <= 128 &&
@@ -76,7 +76,8 @@ service cloud.firestore {
         data.credits is int &&
         data.credits >= 0 &&
         data.credits <= 12 &&
-        data.enrolledAt is timestamp;
+        data.enrolledAt is timestamp &&
+        (!('note' in data) || (data.note is string && data.note.size() <= 200));
     }
 
     function isValidStudentProfile(data, userId) {
@@ -203,7 +204,17 @@ service cloud.firestore {
         incoming().enrolledAt == request.time &&
         isAtomicEnrollmentCreate(incoming().courseCode);
 
-      allow update: if false;
+      allow update: if isVerifiedUser() &&
+        isValidId(enrollmentId) &&
+        existing().userId == request.auth.uid &&
+        isValidEnrollment(incoming(), enrollmentId) &&
+        incoming().userId == existing().userId &&
+        incoming().courseCode == existing().courseCode &&
+        incoming().courseName == existing().courseName &&
+        incoming().category == existing().category &&
+        incoming().credits == existing().credits &&
+        incoming().enrolledAt == existing().enrolledAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['note']);
 
       allow delete: if isVerifiedUser() &&
         isValidId(enrollmentId) &&

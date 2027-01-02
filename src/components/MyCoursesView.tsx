@@ -11,6 +11,8 @@ import {
   CalendarClock,
   Search,
   AlertTriangle,
+  NotebookPen,
+  X,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import type {
@@ -33,6 +35,7 @@ import {
 import {
   saveStudentProfile,
   MAX_DEPARTMENT_LEN,
+  MAX_ENROLLMENT_NOTE_LEN,
   MAX_ROLL_NUMBER_LEN,
   MAX_SEMESTER_LEN,
 } from '../lib/enrollmentService';
@@ -55,6 +58,7 @@ interface MyCoursesViewProps {
   onSelectCourse: (course: Course) => void;
   onDropCourse: (courseCode: string) => void;
   onDropRemovedCourses: (courseCodes: string[]) => void;
+  onUpdateNote: (courseCode: string, note: string) => Promise<void>;
 }
 
 export function MyCoursesView({
@@ -72,6 +76,7 @@ export function MyCoursesView({
   onSelectCourse,
   onDropCourse,
   onDropRemovedCourses,
+  onUpdateNote,
 }: MyCoursesViewProps) {
   const [rollNumber, setRollNumber] = useState('');
   const [department, setDepartment] = useState('');
@@ -79,6 +84,10 @@ export function MyCoursesView({
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileSaved, setProfileSaved] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
+
+  const [editingNoteCode, setEditingNoteCode] = useState<string | null>(null);
+  const [noteDraft, setNoteDraft] = useState('');
+  const [savingNoteCode, setSavingNoteCode] = useState<string | null>(null);
 
   const uid = user?.uid ?? null;
 
@@ -178,8 +187,37 @@ export function MyCoursesView({
     });
   };
 
+  const startEditingNote = (courseCode: string, currentNote: string) => {
+    setEditingNoteCode(courseCode);
+    setNoteDraft(currentNote);
+  };
+
+  const cancelEditingNote = () => {
+    setEditingNoteCode(null);
+    setNoteDraft('');
+  };
+
+  const handleSaveNote = async (courseCode: string, previousNote: string) => {
+    const trimmedNext = noteDraft.trim().slice(0, MAX_ENROLLMENT_NOTE_LEN);
+    const trimmedPrev = previousNote.trim();
+    if (trimmedNext === trimmedPrev) {
+      cancelEditingNote();
+      return;
+    }
+    setSavingNoteCode(courseCode);
+    try {
+      await onUpdateNote(courseCode, trimmedNext);
+      setEditingNoteCode(null);
+      setNoteDraft('');
+    } catch {
+      // Keep editor open so the user does not lose their typed note
+    } finally {
+      setSavingNoteCode(null);
+    }
+  };
+
   const handleExportCsv = () => {
-    const headers = ['Course Code', 'Course Name', 'Category', 'Credits', 'Students Enrolled'];
+    const headers = ['Course Code', 'Course Name', 'Category', 'Credits', 'Students Enrolled', 'Note'];
     const escapeCell = (val: string | number) => {
       const str = String(val).replace(/"/g, '""');
       return `"${str}"`;
@@ -194,6 +232,7 @@ export function MyCoursesView({
         escapeCell(course ? cat : 'Removed'),
         credits,
         statsMap[item.courseCode]?.enrolledCount ?? 0,
+        escapeCell(item.note ?? ''),
       ];
     });
     const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
@@ -218,7 +257,7 @@ export function MyCoursesView({
 
   if (!user) {
     return (
-      <div className="bg-white dark:bg-[#141917] border border-[#E3E6E2] dark:border-[#242B28] rounded-xl px-6 py-16 text-center animate-settle">
+      <div className="bg-white dark:bg-[#12181C] border border-zinc-200 dark:border-zinc-800 rounded-xl px-6 py-16 text-center animate-settle">
         <BookOpen className="w-8 h-8 text-zinc-400 dark:text-zinc-500 mx-auto" />
         <h2 className="mt-4 font-display text-xl font-bold text-zinc-900 dark:text-zinc-50">
           Sign in to view your shortlisted courses
@@ -249,7 +288,7 @@ export function MyCoursesView({
 
   return (
     <div className="space-y-6 animate-settle">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-5 border-b border-[#E3E6E2] dark:border-[#242B28]">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-5 border-b border-zinc-200 dark:border-zinc-800">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
             My Shortlisted Courses
@@ -281,7 +320,7 @@ export function MyCoursesView({
             <button
               type="button"
               onClick={handleExportCsv}
-              className="min-h-[38px] px-3.5 py-2 rounded-lg border border-[#DCE0DC] dark:border-[#2C3430] bg-white dark:bg-[#141917] hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs sm:text-sm font-medium text-zinc-700 dark:text-zinc-200 inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+              className="min-h-[38px] px-3.5 py-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#12181C] hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs sm:text-sm font-medium text-zinc-700 dark:text-zinc-200 inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
             >
               <Download className="w-4 h-4 text-zinc-500" />
               Export CSV
@@ -289,7 +328,7 @@ export function MyCoursesView({
             <button
               type="button"
               onClick={() => window.print()}
-              className="min-h-[38px] px-3.5 py-2 rounded-lg border border-[#DCE0DC] dark:border-[#2C3430] bg-white dark:bg-[#141917] hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs sm:text-sm font-medium text-zinc-700 dark:text-zinc-200 inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+              className="min-h-[38px] px-3.5 py-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#12181C] hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs sm:text-sm font-medium text-zinc-700 dark:text-zinc-200 inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
             >
               <Printer className="w-4 h-4 text-zinc-500" />
               Print
@@ -328,7 +367,7 @@ export function MyCoursesView({
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-8 bg-white dark:bg-[#141917] border border-[#E3E6E2] dark:border-[#242B28] rounded-xl overflow-hidden">
+        <div className="lg:col-span-8 bg-white dark:bg-[#12181C] border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
           {sortedEnrollments.length === 0 ? (
             <div className="px-6 py-16 text-center">
               <p className="font-display text-lg font-bold text-zinc-900 dark:text-zinc-100">
@@ -348,7 +387,7 @@ export function MyCoursesView({
           ) : (
             <div className="overflow-x-auto table-scroll">
               <table className="w-full text-left border-collapse">
-                <thead className="bg-[#F7F9F7] dark:bg-[#19201D] border-b border-[#E3E6E2] dark:border-[#242B28] text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+                <thead className="bg-zinc-50 dark:bg-[#171E23] border-b border-zinc-200 dark:border-zinc-800 text-xs font-semibold text-zinc-600 dark:text-zinc-300">
                   <tr>
                     <th className="py-3 px-4 whitespace-nowrap">Code</th>
                     <th className="py-3 px-4">Course Title</th>
@@ -395,7 +434,7 @@ export function MyCoursesView({
                         </td>
                         <td className="py-3 px-4">
                           {catalogCourse ? (
-                            <div>
+                            <div className="space-y-1">
                               <button
                                 type="button"
                                 onClick={() => onSelectCourse(catalogCourse)}
@@ -405,10 +444,84 @@ export function MyCoursesView({
                               </button>
                               {getRestrictedDeptList(studentProfile?.department) &&
                                 !isCourseEligibleForDept(catalogCourse, studentProfile?.department) && (
-                                  <p className="text-xs text-amber-800 dark:text-amber-400 font-medium mt-0.5">
+                                  <p className="text-xs text-amber-800 dark:text-amber-400 font-medium">
                                     Not in {studentProfile?.department} curriculum list
                                   </p>
                                 )}
+
+                              {editingNoteCode === item.courseCode ? (
+                                <form
+                                  onSubmit={(e) => {
+                                    e.preventDefault();
+                                    void handleSaveNote(item.courseCode, item.note ?? '');
+                                  }}
+                                  className="no-print pt-1 flex flex-wrap items-center gap-1.5"
+                                >
+                                  <input
+                                    type="text"
+                                    autoFocus
+                                    maxLength={MAX_ENROLLMENT_NOTE_LEN}
+                                    value={noteDraft}
+                                    onChange={(e) => setNoteDraft(e.target.value)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Escape') {
+                                        e.preventDefault();
+                                        cancelEditingNote();
+                                      }
+                                    }}
+                                    placeholder="e.g. Preferred teacher, slot, or room..."
+                                    aria-label={`Personal note for ${item.courseCode}`}
+                                    className="flex-1 min-w-[180px] max-w-sm h-8 px-2.5 text-xs rounded-md border border-[#DCE0DC] dark:border-[#2C3430] bg-[#F8F9F8] dark:bg-[#0E1311] text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-pine-700/25 focus:border-pine-700"
+                                  />
+                                  <button
+                                    type="submit"
+                                    disabled={savingNoteCode === item.courseCode}
+                                    className="h-8 px-2.5 rounded-md bg-pine-700 hover:bg-pine-800 dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-zinc-950 text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                                  >
+                                    {savingNoteCode === item.courseCode ? (
+                                      <Loader2 className="w-3 h-3 animate-spin" />
+                                    ) : (
+                                      <Check className="w-3 h-3" />
+                                    )}
+                                    Save
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={savingNoteCode === item.courseCode}
+                                    onClick={cancelEditingNote}
+                                    aria-label="Cancel editing note"
+                                    className="h-8 w-8 rounded-md border border-[#DCE0DC] dark:border-[#2C3430] text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 hover:bg-zinc-50 dark:hover:bg-zinc-800 inline-flex items-center justify-center transition-colors cursor-pointer"
+                                  >
+                                    <X className="w-3.5 h-3.5" />
+                                  </button>
+                                </form>
+                              ) : item.note?.trim() ? (
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-zinc-600 dark:text-zinc-400">
+                                  <span className="inline-flex items-start gap-1.5 min-w-0">
+                                    <NotebookPen className="w-3.5 h-3.5 text-pine-700 dark:text-emerald-400 shrink-0 mt-0.5" />
+                                    <span className="break-words">
+                                      <span className="font-medium text-zinc-700 dark:text-zinc-300">Note:</span>{' '}
+                                      {item.note.trim()}
+                                    </span>
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => startEditingNote(item.courseCode, item.note ?? '')}
+                                    className="no-print text-[11px] font-semibold text-pine-700 dark:text-emerald-400 hover:underline cursor-pointer whitespace-nowrap"
+                                  >
+                                    Edit
+                                  </button>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => startEditingNote(item.courseCode, '')}
+                                  className="no-print inline-flex items-center gap-1 text-[11px] font-medium text-zinc-500 hover:text-pine-700 dark:text-zinc-400 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+                                >
+                                  <NotebookPen className="w-3 h-3" />
+                                  Add note (teacher / slot)
+                                </button>
+                              )}
                             </div>
                           ) : (
                             <div>
@@ -461,7 +574,7 @@ export function MyCoursesView({
         </div>
 
         <div className="lg:col-span-4 space-y-6">
-          <div className="bg-white dark:bg-[#141917] border border-[#E3E6E2] dark:border-[#242B28] rounded-xl p-5">
+          <div className="bg-white dark:bg-[#12181C] border border-zinc-200 dark:border-zinc-800 rounded-xl p-5">
             <h3 className="font-display text-base font-bold text-zinc-900 dark:text-zinc-50">
               Credits by Category
             </h3>
@@ -499,7 +612,7 @@ export function MyCoursesView({
 
           <form
             onSubmit={handleSaveProfile}
-            className="no-print bg-white dark:bg-[#141917] border border-[#E3E6E2] dark:border-[#242B28] rounded-xl p-5 space-y-4"
+            className="no-print bg-white dark:bg-[#12181C] border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 space-y-4"
           >
             <div className="flex items-start justify-between gap-2">
               <div>

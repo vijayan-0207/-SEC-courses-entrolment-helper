@@ -51,14 +51,14 @@ export function exportEnrolledCoursesPdf({
 
   const pageWidth = doc.internal.pageSize.getWidth();
   const marginX = 40;
-  const cobalt: [number, number, number] = [29, 78, 216]; // blue-700
-  const slate900: [number, number, number] = [15, 23, 42];
-  const slate600: [number, number, number] = [71, 85, 105];
-  const slate200: [number, number, number] = [226, 232, 240];
-  const slate50: [number, number, number] = [248, 250, 252];
+  const pine: [number, number, number] = [15, 98, 83]; // pine-700
+  const ink900: [number, number, number] = [24, 24, 27];
+  const ink600: [number, number, number] = [82, 82, 91];
+  const line200: [number, number, number] = [227, 230, 226];
+  const surface50: [number, number, number] = [245, 246, 244];
 
-  // Top cobalt header band
-  doc.setFillColor(...cobalt);
+  // Top pine header band
+  doc.setFillColor(...pine);
   doc.rect(0, 0, pageWidth, 72, 'F');
 
   doc.setTextColor(255, 255, 255);
@@ -94,11 +94,11 @@ export function exportEnrolledCoursesPdf({
   const hasBatch = Boolean(studentProfile?.batch);
   const cardHeight = hasBatch ? 104 : 82;
 
-  doc.setFillColor(...slate50);
-  doc.setDrawColor(...slate200);
+  doc.setFillColor(...surface50);
+  doc.setDrawColor(...line200);
   doc.roundedRect(marginX, cursorY, cardWidth, cardHeight, 6, 6, 'FD');
 
-  doc.setTextColor(...slate900);
+  doc.setTextColor(...ink900);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
   doc.text('STUDENT DETAILS', marginX + 14, cursorY + 19);
@@ -109,11 +109,11 @@ export function exportEnrolledCoursesPdf({
   const drawField = (label: string, value: string, x: number, y: number) => {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
-    doc.setTextColor(...slate600);
+    doc.setTextColor(...ink600);
     doc.text(label, x, y);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9.5);
-    doc.setTextColor(...slate900);
+    doc.setTextColor(...ink900);
     doc.text(value || '—', x, y + 12);
   };
 
@@ -135,7 +135,7 @@ export function exportEnrolledCoursesPdf({
     );
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
-    doc.setTextColor(...slate600);
+    doc.setTextColor(...ink600);
     doc.text(
       `Enrollment Window: ${winInfo.startHeadline}`,
       col1X,
@@ -155,12 +155,12 @@ export function exportEnrolledCoursesPdf({
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
-  doc.setTextColor(...slate900);
+  doc.setTextColor(...ink900);
   doc.text('Selected Courses', marginX, cursorY);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
-  doc.setTextColor(...slate600);
+  doc.setTextColor(...ink600);
   doc.text(
     `${sorted.length} ${sorted.length === 1 ? 'course' : 'courses'}  |  ${totalCredits} total credits`,
     pageWidth - marginX,
@@ -179,6 +179,7 @@ export function exportEnrolledCoursesPdf({
       : toPdfSafeText(item.courseName);
     const creditLabel =
       isRemoved || catalogCourse?.creditsKnown === false ? '—' : String(catalogCourse.credits);
+    const noteText = item.note?.trim() ? toPdfSafeText(item.note.trim()) : '—';
     return [
       String(idx + 1),
       toPdfSafeText(item.courseCode),
@@ -191,6 +192,7 @@ export function exportEnrolledCoursesPdf({
               getCourseCategoryForDept(catalogCourse, curriculumDept) as CourseCategory,
             ),
           ),
+      noteText,
       creditLabel,
       String(statsMap[item.courseCode]?.enrolledCount ?? 0),
     ];
@@ -199,49 +201,50 @@ export function exportEnrolledCoursesPdf({
   autoTable(doc, {
     startY: cursorY,
     margin: { left: marginX, right: marginX },
-    head: [['#', 'Code', 'Course Title', 'Type', 'Category', 'Cr', 'Enrolled']],
+    head: [['#', 'Code', 'Course Title', 'Type', 'Category', 'Note', 'Cr', 'Enrolled']],
     body: tableRows,
-    foot: [['', '', 'Total', '', `${sorted.length} courses`, String(totalCredits), '']],
+    foot: [['', '', 'Total', '', `${sorted.length} courses`, '', String(totalCredits), '']],
     theme: 'grid',
     styles: {
       font: 'helvetica',
-      fontSize: 8.2,
-      cellPadding: 6,
-      textColor: slate900,
-      lineColor: slate200,
+      fontSize: 7.8,
+      cellPadding: 5.5,
+      textColor: ink900,
+      lineColor: line200,
       lineWidth: 0.5,
       valign: 'middle',
     },
     headStyles: {
-      fillColor: cobalt,
+      fillColor: pine,
       textColor: [255, 255, 255],
       fontStyle: 'bold',
-      fontSize: 8.2,
+      fontSize: 7.8,
     },
     footStyles: {
-      fillColor: slate50,
-      textColor: slate900,
+      fillColor: surface50,
+      textColor: ink900,
       fontStyle: 'bold',
-      fontSize: 8.2,
+      fontSize: 7.8,
     },
     columnStyles: {
-      0: { cellWidth: 24, halign: 'center' },
-      1: { cellWidth: 62, fontStyle: 'bold' },
+      0: { cellWidth: 20, halign: 'center' },
+      1: { cellWidth: 56, fontStyle: 'bold' },
       2: { cellWidth: 'auto' },
-      3: { cellWidth: 36, halign: 'center', fontStyle: 'bold' },
-      4: { cellWidth: 96 },
-      5: { cellWidth: 34, halign: 'right' },
-      6: { cellWidth: 46, halign: 'right' },
+      3: { cellWidth: 30, halign: 'center', fontStyle: 'bold' },
+      4: { cellWidth: 82 },
+      5: { cellWidth: 102 },
+      6: { cellWidth: 24, halign: 'right' },
+      7: { cellWidth: 40, halign: 'right' },
     },
     alternateRowStyles: {
-      fillColor: [252, 253, 255],
+      fillColor: [248, 250, 249],
     },
     didDrawPage: (data) => {
       const pageCount = doc.getNumberOfPages();
       const pageHeight = doc.internal.pageSize.getHeight();
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8);
-      doc.setTextColor(...slate600);
+      doc.setTextColor(...ink600);
       doc.text(
         'CourseDesk · Powered by Craft Hub (crafthub.ai.studio) · For reference and filtering only',
         marginX,
