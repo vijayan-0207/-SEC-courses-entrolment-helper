@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -16,6 +17,7 @@ import type {
   AdminStudentLookupResult,
   Course,
   CourseStat,
+  CurriculumSubmission,
   EnrolledStudentRecord,
   Enrollment,
   StudentProfile,
@@ -35,10 +37,13 @@ export const MAX_SEMESTER_LEN = 32;
 export const MAX_YEAR_LEN = 20;
 export const MAX_BATCH_LEN = 20;
 export const MAX_TERM_TYPE_LEN = 20;
+export const MAX_SUBMISSION_CONTENT_LEN = 250000;
+export const MAX_SUBMISSION_COURSES = 2000;
 
 const COURSE_STATS_COLLECTION = 'courseStats';
 const ENROLLMENTS_COLLECTION = 'enrollments';
 const STUDENT_PROFILES_COLLECTION = 'studentProfiles';
+const CURRICULUM_SUBMISSIONS_COLLECTION = 'curriculumSubmissions';
 
 function sanitizeString(value: string, maxLen: number): string {
   return value.trim().slice(0, maxLen);
@@ -524,3 +529,139 @@ export async function fetchStudentEnrollmentsByRegn(
     handleFirestoreError(error, OperationType.LIST, STUDENT_PROFILES_COLLECTION);
   }
 }
+
+function buildSafeDeptKey(department: string, userId: string): string {
+  const maxDeptKeyLen = Math.max(1, 128 - userId.length - 1);
+  const cleaned = department
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, maxDeptKeyLen);
+  return cleaned || 'DEPT';
+}
+
+/**
+ * Saves or updates a student's submitted MyCamu curriculum course list for admin review.
+ */
+export async function submitCurriculumList(params: {
+  userId: string;
+  department: string;
+  rollNumber: string;
+  studentName: string;
+  courseCount: number;
+  content: string;
+}): Promise<CurriculumSubmission> {
+  const { userId } = params;
+  if (!UID_PATTERN.test(userId) || userId.length < 1 || userId.length > 128) {
+    throw new Error('Invalid user identifier.');
+  }
+
+  const department = sanitizeString(params.department.toUpperCase(), MAX_DEPARTMENT_LEN);
+  if (!department) {
+    throw new Error('Please enter your department.');
+  }
+
+  const content = params.content.trim().slice(0, MAX_SUBMISSION_CONTENT_LEN);
+  if (content.length < 10) {
+    throw new Error('Please paste or upload your complete course list from MyCamu.');
+  }
+
+  const courseCount = Math.min(
+    MAX_SUBMISSION_COURSES,
+    Math.max(1, Math.round(params.courseCount)),
+  );
+  const rollNumber = sanitizeString(params.rollNumber, MAX_ROLL_NUMBER_LEN);
+  const studentName = sanitizeString(params.studentName, MAX_STUDENT_NAME_LEN);
+
+  const safeDept = buildSafeDeptKey(department, userId);
+  const submissionId = `${userId}_${safeDept}`;
+  const submissionRef = doc(db, CURRICULUM_SUBMISSIONS_COLLECTION, submissionId);
+
+  try {
+    await setDoc(submissionRef, {
+      userId,
+      department,
+      rollNumber,
+      studentName,
+      courseCount,
+      content,
+      submittedAt: serverTimestamp(),
+    });
+    return {
+      id: submissionId,
+      userId,
+      department,
+      rollNumber,
+      studentName,
+      courseCount,
+      content,
+      submittedAt: new Date(),
+    };
+  } catch (error) {
+    handleFirestoreError(
+      error,
+      OperationType.WRITE,
+      `${CURRICULUM_SUBMISSIONS_COLLECTION}/${submissionId}`,
+    );
+  }
+}
+
+/**
+ * Admin-only: fetches all student-submitted curriculum course lists, newest first.
+ */
+export async function fetchCurriculumSubmissions(): Promise<CurriculumSubmission[]> {
+  const q = query(collection(db, CURRICULUM_SUBMISSIONS_COLLECTION), limit(200));
+
+  try {
+    const snapshot = await getDocs(q);
+    const items: CurriculumSubmission[] = [];
+    snapshot.forEach((docSnap) => {
+      const data = docSnap.data();
+      const submittedAt =
+        data.submittedAt && typeof data.submittedAt.toDate === 'function'
+          ? (data.submittedAt.toDate() as Date)
+          : null;
+      items.push({
+        id: docSnap.id,
+        userId: String(data.userId ?? ''),
+        department: String(data.department ?? ''),
+        rollNumber: String(data.rollNumber ?? ''),
+        studentName: String(data.studentName ?? ''),
+        courseCount: typeof data.courseCount === 'number' ? data.courseCount : 0,
+        content: String(data.content ?? ''),
+        submittedAt,
+      });
+    });
+
+    items.sort((a, b) => {
+      const tA = a.submittedAt ? a.submittedAt.getTime() : 0;
+      const tB = b.submittedAt ? b.submittedAt.getTime() : 0;
+      return tB - tA;
+    });
+
+    return items;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, CURRICULUM_SUBMISSIONS_COLLECTION);
+  }
+}
+
+/**
+ * Admin-only: deletes a reviewed curriculum submission.
+ */
+export async function deleteCurriculumSubmission(submissionId: string): Promise<void> {
+  if (!UID_PATTERN.test(submissionId) || submissionId.length > 128) {
+    throw new Error('Invalid submission identifier.');
+  }
+  const submissionRef = doc(db, CURRICULUM_SUBMISSIONS_COLLECTION, submissionId);
+  try {
+    await deleteDoc(submissionRef);
+  } catch (error) {
+    handleFirestoreError(
+      error,
+      OperationType.DELETE,
+      `${CURRICULUM_SUBMISSIONS_COLLECTION}/${submissionId}`,
+    );
+  }
+}
+

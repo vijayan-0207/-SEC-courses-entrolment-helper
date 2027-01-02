@@ -67,27 +67,24 @@ export function CourseDrawer({
 
   const courseCode = course?.code ?? null;
 
-  const loadRoster = useCallback(
-    async (code: string, forceRefresh = false) => {
-      setRosterLoading(true);
-      setRosterError(null);
-      try {
-        const list = await fetchEnrolledStudentsForCourse(code, { forceRefresh });
-        setRoster(list);
-      } catch (err) {
-        const raw = err instanceof Error ? err.message : '';
-        if (raw.includes('Quota exceeded')) {
-          setRosterError('Daily database quota exceeded. Try again tomorrow.');
-        } else {
-          setRosterError('Could not load enrolled students list.');
-        }
-        setRoster([]);
-      } finally {
-        setRosterLoading(false);
+  const loadRoster = useCallback(async (code: string, forceRefresh = false) => {
+    setRosterLoading(true);
+    setRosterError(null);
+    try {
+      const list = await fetchEnrolledStudentsForCourse(code, { forceRefresh });
+      setRoster(list);
+    } catch (err) {
+      const raw = err instanceof Error ? err.message : '';
+      if (raw.includes('Quota exceeded')) {
+        setRosterError('Daily database quota exceeded. Try again tomorrow.');
+      } else {
+        setRosterError('Could not load enrolled students list.');
       }
-    },
-    [],
-  );
+      setRoster([]);
+    } finally {
+      setRosterLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (!courseCode || !isAdmin) {
@@ -159,26 +156,26 @@ export function CourseDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-slate-950/40 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex justify-end bg-zinc-950/45 backdrop-blur-[2px]"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={`Course details for ${course.code}`}
     >
       <div
-        className="w-full max-w-md h-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 flex flex-col justify-between shadow-xl overflow-y-auto"
+        className="w-full max-w-md h-full bg-white dark:bg-[#141917] border-l border-[#E3E6E2] dark:border-[#242B28] flex flex-col justify-between shadow-2xl overflow-y-auto table-scroll"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="p-6">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
-                <span className="font-mono text-slate-600 dark:text-slate-400">
+                <span className="font-mono font-semibold text-zinc-700 dark:text-zinc-300">
                   {course.code}
                 </span>
                 {course.track && (
                   <>
-                    <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
+                    <span aria-hidden="true" className="text-zinc-300 dark:text-zinc-600">
                       ·
                     </span>
                     <span className={`font-bold ${TRACK_TEXT_COLORS[course.track]}`}>
@@ -186,7 +183,7 @@ export function CourseDrawer({
                     </span>
                   </>
                 )}
-                <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
+                <span aria-hidden="true" className="text-zinc-300 dark:text-zinc-600">
                   ·
                 </span>
                 <span className={CATEGORY_TEXT_COLORS[getCourseCategoryForDept(course, curriculumDept)]}>
@@ -195,7 +192,7 @@ export function CourseDrawer({
                     : formatCategory(getCourseCategoryForDept(course, curriculumDept))}
                 </span>
               </div>
-              <h2 className="mt-2 text-xl font-bold text-slate-900 dark:text-white leading-snug">
+              <h2 className="mt-2 font-display text-2xl font-bold text-zinc-900 dark:text-zinc-50 leading-snug">
                 {course.name}
               </h2>
             </div>
@@ -203,24 +200,24 @@ export function CourseDrawer({
               type="button"
               onClick={onClose}
               aria-label="Close course details"
-              className="p-2 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+              className="p-2 rounded-lg text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
-          <div className="mt-6 grid grid-cols-2 gap-4 py-4 border-y border-slate-200 dark:border-slate-800">
+          <div className="mt-6 grid grid-cols-2 gap-4 py-4 border-y border-[#E3E6E2] dark:border-[#242B28]">
             <div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Credit weight</p>
-              <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">Credit weight</p>
+              <p className="mt-1 font-display text-2xl font-bold tabular-nums text-zinc-900 dark:text-zinc-50">
                 {course.creditsKnown === false ? (
-                  <span className="text-base font-sans font-medium text-slate-500 dark:text-slate-400">
+                  <span className="text-base font-sans font-medium text-zinc-500 dark:text-zinc-400">
                     Not listed
                   </span>
                 ) : (
                   <>
                     {course.credits}
-                    <span className="ml-1.5 text-sm font-sans font-normal text-slate-500 dark:text-slate-400">
+                    <span className="ml-1.5 text-sm font-sans font-normal text-zinc-500 dark:text-zinc-400">
                       {course.credits === 1 ? 'credit' : 'credits'}
                     </span>
                   </>
@@ -228,16 +225,16 @@ export function CourseDrawer({
               </p>
             </div>
             <div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Students enrolled</p>
-              <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white flex items-center gap-2">
-                <Users className="w-5 h-5 text-blue-700 dark:text-blue-400 shrink-0" />
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">Students enrolled</p>
+              <p className="mt-1 font-display text-2xl font-bold tabular-nums text-zinc-900 dark:text-zinc-50 flex items-center gap-2">
+                <Users className="w-5 h-5 text-pine-700 dark:text-emerald-400 shrink-0" />
                 {enrolledCount}
               </p>
             </div>
           </div>
 
           <div className="mt-5">
-            <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
+            <div className="flex items-center justify-between text-xs text-zinc-600 dark:text-zinc-400">
               <span>Relative demand in catalog</span>
               <span className="font-mono tabular-nums">
                 {enrolledCount === 0
@@ -245,50 +242,48 @@ export function CourseDrawer({
                   : `${enrolledCount} of max ${maxEnrolledInCatalog}`}
               </span>
             </div>
-            <div className="mt-2 h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div className="mt-2 h-1.5 w-full rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
               <div
-                className="h-full rounded-full bg-blue-700 dark:bg-blue-500 transition-all duration-300"
+                className="h-full rounded-full bg-pine-700 dark:bg-emerald-400 transition-all duration-300"
                 style={{ width: `${barWidth}%` }}
               />
             </div>
           </div>
 
           <div className="mt-6">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+            <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
               Requisites
             </h3>
             {requisiteCodes.length === 0 ? (
-              <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
+              <p className="mt-1.5 text-sm text-zinc-600 dark:text-zinc-400">
                 No prerequisite courses listed. Open for direct enrollment.
               </p>
             ) : (
-              <div className="mt-2 divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
+              <div className="mt-2 divide-y divide-[#EBEEEA] dark:divide-[#202623] border border-[#E3E6E2] dark:border-[#242B28] rounded-lg overflow-hidden">
                 {requisiteCodes.map((reqCode) => {
                   const matched = COURSE_MAP.get(reqCode);
                   return (
                     <div
                       key={reqCode}
-                      className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-sm bg-slate-50/60 dark:bg-slate-800/40"
+                      className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-sm bg-[#F8F9F8] dark:bg-[#19201D]"
                     >
                       <div className="min-w-0">
-                        <span className="font-mono text-xs font-semibold text-slate-800 dark:text-slate-200">
+                        <span className="font-mono text-xs font-semibold text-zinc-800 dark:text-zinc-200">
                           {reqCode}
                         </span>
                         {matched ? (
-                          <p className="text-xs text-slate-600 dark:text-slate-400 truncate mt-0.5">
+                          <p className="text-xs text-zinc-600 dark:text-zinc-400 truncate mt-0.5">
                             {matched.name}
                           </p>
                         ) : (
-                          <p className="text-xs text-slate-500 dark:text-slate-500 mt-0.5">
-                            Equivalent code
-                          </p>
+                          <p className="text-xs text-zinc-500 mt-0.5">Equivalent code</p>
                         )}
                       </div>
                       {matched && (
                         <button
                           type="button"
                           onClick={() => onSelectCourse(matched)}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-pine-700 dark:text-emerald-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
                         >
                           View
                           <ArrowRight className="w-3.5 h-3.5" />
@@ -303,10 +298,10 @@ export function CourseDrawer({
 
           <div className="mt-6 grid grid-cols-2 gap-4">
             <div>
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                 Category ({curriculumDept})
               </h3>
-              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
                 {course.creditsKnown === false
                   ? 'Not listed in CSE or CSE(CS) sheet'
                   : formatCategory(getCourseCategoryForDept(course, curriculumDept))}
@@ -314,22 +309,22 @@ export function CourseDrawer({
               {course.deptCategory?.CSE &&
                 course.deptCategory?.['CSE(CS)'] &&
                 course.deptCategory.CSE !== course.deptCategory['CSE(CS)'] && (
-                  <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
                     CSE: {formatCategory(course.deptCategory.CSE)} · CSE(CS):{' '}
                     {formatCategory(course.deptCategory['CSE(CS)'])}
                   </p>
                 )}
-              <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+              <p className="mt-1 text-[11px] text-zinc-400 dark:text-zinc-500">
                 Source: {formatCreditSource(course.creditSource)}
               </p>
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                 Term-1 Type
               </h3>
               <p
                 className={`mt-1 text-sm font-semibold ${
-                  course.track ? TRACK_TEXT_COLORS[course.track] : 'text-slate-500 dark:text-slate-400'
+                  course.track ? TRACK_TEXT_COLORS[course.track] : 'text-zinc-500 dark:text-zinc-400'
                 }`}
               >
                 {course.track === 'SBC'
@@ -342,13 +337,13 @@ export function CourseDrawer({
           </div>
 
           {isAdmin && (
-            <div className="mt-6 pt-5 border-t border-slate-200 dark:border-slate-800">
+            <div className="mt-6 pt-5 border-t border-[#E3E6E2] dark:border-[#242B28]">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
-                    <Lock className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400 shrink-0" />
+                  <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
+                    <Lock className="w-3.5 h-3.5 text-pine-700 dark:text-emerald-400 shrink-0" />
                     Enrolled students
-                    <span className="font-mono tabular-nums text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    <span className="font-mono tabular-nums text-xs font-semibold text-zinc-500 dark:text-zinc-400">
                       (
                       {rosterLoading
                         ? '…'
@@ -358,7 +353,7 @@ export function CourseDrawer({
                       )
                     </span>
                   </h3>
-                  <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
                     Admin view · Only visible to you
                   </p>
                 </div>
@@ -376,8 +371,8 @@ export function CourseDrawer({
                     title="Search enrolled students"
                     className={`h-8 w-8 rounded-md border inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-45 ${
                       rosterSearchOpen || normalizedQuery
-                        ? 'border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
-                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300'
+                        ? 'border-pine-300 dark:border-emerald-700 bg-pine-50 dark:bg-emerald-950/60 text-pine-700 dark:text-emerald-300'
+                        : 'border-[#DCE0DC] dark:border-[#2C3430] bg-white dark:bg-[#141917] hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300'
                     }`}
                   >
                     <Search className="w-3.5 h-3.5" />
@@ -388,12 +383,12 @@ export function CourseDrawer({
                     onClick={() => {
                       void handleCopyRoster();
                     }}
-                    className="h-8 px-2.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-[11px] font-medium text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-45"
+                    className="h-8 px-2.5 rounded-md border border-[#DCE0DC] dark:border-[#2C3430] bg-white dark:bg-[#141917] hover:bg-zinc-50 dark:hover:bg-zinc-800 text-[11px] font-medium text-zinc-700 dark:text-zinc-200 inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-45"
                     title="Copy student list (spreadsheet format)"
                   >
                     {copiedRoster ? (
                       <>
-                        <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                        <Check className="w-3 h-3 text-pine-700 dark:text-emerald-400" />
                         Copied
                       </>
                     ) : (
@@ -410,7 +405,7 @@ export function CourseDrawer({
                       void loadRoster(course.code, true);
                     }}
                     aria-label="Refresh enrolled students list"
-                    className="h-8 w-8 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-45"
+                    className="h-8 w-8 rounded-md border border-[#DCE0DC] dark:border-[#2C3430] bg-white dark:bg-[#141917] hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300 inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-45"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${rosterLoading ? 'animate-spin' : ''}`} />
                   </button>
@@ -419,7 +414,7 @@ export function CourseDrawer({
 
               {rosterSearchOpen && !rosterLoading && roster.length > 0 && (
                 <div className="mt-3 relative">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     autoFocus
@@ -427,14 +422,14 @@ export function CourseDrawer({
                     onChange={(e) => setRosterQuery(e.target.value)}
                     placeholder="Search name, register no., dept, batch..."
                     aria-label="Filter enrolled students"
-                    className="w-full h-9 pl-8 pr-8 text-xs rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-600 transition-colors"
+                    className="w-full h-9 pl-8 pr-8 text-xs rounded-lg bg-[#F7F8F7] dark:bg-[#0E1311] border border-[#DCE0DC] dark:border-[#2C3430] text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-pine-700/25 focus:border-pine-700 transition-colors"
                   />
                   {rosterQuery && (
                     <button
                       type="button"
                       onClick={() => setRosterQuery('')}
                       aria-label="Clear student search"
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -447,20 +442,20 @@ export function CourseDrawer({
                   {rosterError}
                 </p>
               ) : rosterLoading ? (
-                <div className="mt-3 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 py-3">
+                <div className="mt-3 flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 py-3">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   Loading enrolled students...
                 </div>
               ) : roster.length === 0 ? (
-                <p className="mt-3 text-xs text-slate-500 dark:text-slate-400 py-2">
+                <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400 py-2">
                   No students enrolled in {course.code} yet.
                 </p>
               ) : filteredRoster.length === 0 ? (
-                <p className="mt-3 text-xs text-slate-500 dark:text-slate-400 py-2">
+                <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400 py-2">
                   No enrolled students match &ldquo;{rosterQuery}&rdquo;.
                 </p>
               ) : (
-                <div className="mt-3 border border-slate-200 dark:border-slate-800 rounded-lg divide-y divide-slate-100 dark:divide-slate-800 max-h-72 overflow-y-auto">
+                <div className="mt-3 border border-[#E3E6E2] dark:border-[#242B28] rounded-lg divide-y divide-[#EBEEEA] dark:divide-[#202623] max-h-72 overflow-y-auto table-scroll">
                   {filteredRoster.map((entry) => {
                     const p = entry.profile;
                     const name = p?.studentName || 'Name not linked';
@@ -470,23 +465,23 @@ export function CourseDrawer({
                     return (
                       <div
                         key={entry.userId}
-                        className="px-3.5 py-2.5 bg-slate-50/50 dark:bg-slate-800/30 text-xs"
+                        className="px-3.5 py-2.5 bg-[#F8F9F8] dark:bg-[#19201D] text-xs"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <span
                             className={`font-semibold truncate ${
                               p?.studentName
-                                ? 'text-slate-900 dark:text-white'
-                                : 'text-slate-500 dark:text-slate-400 italic'
+                                ? 'text-zinc-900 dark:text-zinc-100'
+                                : 'text-zinc-500 dark:text-zinc-400 italic'
                             }`}
                           >
                             {name}
                           </span>
-                          <span className="font-mono tabular-nums text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
+                          <span className="font-mono tabular-nums text-[11px] text-zinc-500 dark:text-zinc-400 shrink-0">
                             {regn}
                           </span>
                         </div>
-                        <div className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                        <div className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-zinc-500 dark:text-zinc-400">
                           <span className="truncate">{meta || 'Batch not linked yet'}</span>
                           <span className="shrink-0 tabular-nums">
                             {formatEnrolledTime(entry.enrolledAt)}
@@ -501,10 +496,10 @@ export function CourseDrawer({
           )}
         </div>
 
-        <div className="p-6 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60">
+        <div className="p-6 border-t border-[#E3E6E2] dark:border-[#242B28] bg-[#F8F9F8] dark:bg-[#101513]">
           {isEnrolled ? (
             <div className="space-y-3">
-              <div className="flex items-center gap-2 text-sm font-medium text-emerald-700 dark:text-emerald-400">
+              <div className="flex items-center gap-2 text-sm font-medium text-pine-700 dark:text-emerald-400">
                 <Check className="w-4 h-4 shrink-0" />
                 Shortlisted in your account
               </div>
@@ -523,13 +518,13 @@ export function CourseDrawer({
               type="button"
               disabled={isMutating}
               onClick={() => onToggleEnroll(course)}
-              className="w-full min-h-[44px] px-4 py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-lg bg-pine-700 hover:bg-pine-800 dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-zinc-950 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
             >
               {isMutating && <Loader2 className="w-4 h-4 animate-spin" />}
               Enroll in {course.code}
             </button>
           )}
-          <p className="mt-2.5 text-center text-[11px] text-slate-500 dark:text-slate-400">
+          <p className="mt-2.5 text-center text-[11px] text-zinc-500 dark:text-zinc-400">
             For reference and filtering only — does not make official changes.
           </p>
         </div>

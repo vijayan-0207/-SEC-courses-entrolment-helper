@@ -221,6 +221,6 @@ export const SBC_FC_MAP: Map<string, CourseTrack> = new Map(
 );
 
 export const TRACK_TEXT_COLORS: Record<CourseTrack, string> = {
-  SBC: 'text-indigo-700 dark:text-indigo-400',
-  FC: 'text-amber-700 dark:text-amber-400',
+  SBC: 'text-pine-700 dark:text-emerald-400',
+  FC: 'text-amber-800 dark:text-amber-400',
 };

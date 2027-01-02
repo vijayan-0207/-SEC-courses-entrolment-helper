@@ -4,8 +4,6 @@ import {
   Check,
   Plus,
   Loader2,
-  Sun,
-  Moon,
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
@@ -16,6 +14,8 @@ import {
   Bell,
   AlertTriangle,
   Lock,
+  Upload,
+  Inbox,
 } from 'lucide-react';
 import {
   COURSES,
@@ -54,6 +54,7 @@ import type {
   ViewTab,
 } from './types/course';
 import { Header } from './components/Header';
+import { Sidebar } from './components/Sidebar';
 import { CourseDrawer } from './components/CourseDrawer';
 import { MyCoursesView } from './components/MyCoursesView';
 import { PopularView } from './components/PopularView';
@@ -62,6 +63,8 @@ import { EnrollmentNotificationBar } from './components/EnrollmentNotificationBa
 import { ReminderModal } from './components/ReminderModal';
 import { LoadingScreen } from './components/LoadingScreen';
 import { AdminStudentLookupModal } from './components/AdminStudentLookupModal';
+import { AdminSubmissionsModal } from './components/AdminSubmissionsModal';
+import { CurriculumUploadModal } from './components/CurriculumUploadModal';
 import { isAdminUser } from './lib/admin';
 import {
   formatCountdown,
@@ -143,9 +146,11 @@ export default function App() {
   }, []);
   const showLoadingScreen = !authReady || !minSplashDone;
 
-  // Drawer, Admin Lookup & Toast
+  // Drawer, Admin Lookup, Upload & Toast
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
   const [adminLookupOpen, setAdminLookupOpen] = useState(false);
+  const [adminSubmissionsOpen, setAdminSubmissionsOpen] = useState(false);
+  const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
 
   const showToast = useCallback((message: string, tone: ToastState['tone'] = 'success') => {
@@ -596,12 +601,12 @@ export default function App() {
 
   const renderSortIcon = (key: SortKey) => {
     if (sortKey !== key) {
-      return <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />;
+      return <ArrowUpDown className="w-3.5 h-3.5 text-zinc-400" />;
     }
     return sortDir === 'asc' ? (
-      <ArrowUp className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
+      <ArrowUp className="w-3.5 h-3.5 text-pine-700 dark:text-emerald-400" />
     ) : (
-      <ArrowDown className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
+      <ArrowDown className="w-3.5 h-3.5 text-pine-700 dark:text-emerald-400" />
     );
   };
 
@@ -701,257 +706,317 @@ export default function App() {
     [user, showToast],
   );
 
+  const handleToggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+  }, []);
+
+  const handleShowTrackCourses = useCallback(() => {
+    const normalized = activeTrack.trim().toUpperCase();
+    if (normalized === 'SBC') setTrackFilter('SBC');
+    else if (normalized === 'FC') setTrackFilter('FC');
+    else setTrackFilter('SBC_OR_FC');
+    setActiveTab('catalog');
+  }, [activeTrack]);
+
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-[#F5F6F4] dark:bg-[#0C100F] text-zinc-900 dark:text-zinc-100 flex">
       <LoadingScreen visible={showLoadingScreen} />
-      <Header
+
+      <Sidebar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
         enrolledCount={enrolledList.length}
+        deptCount={deptCourses.length}
         user={user}
         authReady={authReady}
         signingIn={signingIn}
+        isAdmin={isAdminUser(user)}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
         onSignIn={() => {
           void signInWithGoogle();
         }}
         onSignOut={() => {
           void signOutUser();
         }}
+        reminderEnabled={reminderPrefs.enabled}
+        reminderLeadMinutes={reminderPrefs.leadMinutes}
+        onOpenReminder={() => setReminderModalOpen(true)}
+        onOpenRegisterModal={() => setRegnModalOpen(true)}
+        onOpenAdminLookup={() => setAdminLookupOpen(true)}
+        onOpenAdminSubmissions={() => setAdminSubmissionsOpen(true)}
+        profileLoading={profileLoading}
+        hasBatch={hasBatch}
+        activeWinInfo={activeWinInfo}
+        activeName={activeName}
+        activeRegn={activeRegn}
+        activeDept={activeDept}
+        activeYear={activeYear}
+        onShowTrackCourses={hasBatch && activeWinInfo ? handleShowTrackCourses : undefined}
       />
 
-      <EnrollmentNotificationBar
-        open={notificationBarOpen}
-        isTest={notificationBarIsTest}
-        leadMinutes={reminderPrefs.leadMinutes}
-        targetMs={effectiveTargetMs}
-        nowMs={nowMs}
-        slotLabel={effectiveSlotLabel}
-        enrollments={enrolledList}
-        onDismiss={() => setNotificationBarOpen(false)}
-        onOpenSettings={() => setReminderModalOpen(true)}
-      />
+      <div className="flex-1 min-w-0 flex flex-col">
+        <Header
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          user={user}
+          authReady={authReady}
+          signingIn={signingIn}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+          onSignIn={() => {
+            void signInWithGoogle();
+          }}
+          onSignOut={() => {
+            void signOutUser();
+          }}
+          activeDept={activeDept}
+        />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-        {/* Mobile navigation switcher */}
-        <div className="no-print sm:hidden mb-5 flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          {(
-            [
-              { id: 'catalog', label: 'Catalog' },
-              {
-                id: 'enrolled',
-                label: enrolledList.length > 0 ? `My (${enrolledList.length})` : 'My Courses',
-              },
-              { id: 'popular', label: 'Popular' },
-            ] as { id: ViewTab; label: string }[]
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex-1 py-2 px-2 rounded-md text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
-                activeTab === tab.id
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        <EnrollmentNotificationBar
+          open={notificationBarOpen}
+          isTest={notificationBarIsTest}
+          leadMinutes={reminderPrefs.leadMinutes}
+          targetMs={effectiveTargetMs}
+          nowMs={nowMs}
+          slotLabel={effectiveSlotLabel}
+          enrollments={enrolledList}
+          onDismiss={() => setNotificationBarOpen(false)}
+          onOpenSettings={() => setReminderModalOpen(true)}
+        />
 
-        {/* Page title & live 4-column summary strip */}
-        <section className="no-print mb-6">
-          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white text-balance">
-                College Course Enrollment
-              </h1>
-              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                Select courses from the catalog to shortlist and see live student counts across every subject.
-              </p>
-              <div
-                role="note"
-                className="mt-3 inline-flex items-start sm:items-center gap-2 px-3.5 py-2 rounded-lg border border-amber-300 dark:border-amber-800/80 bg-amber-50 dark:bg-amber-950/40 text-xs sm:text-sm font-medium text-amber-900 dark:text-amber-200"
+        <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+          {/* Mobile navigation switcher */}
+          <div className="no-print lg:hidden mb-4 flex items-center gap-1 p-1 rounded-lg bg-[#E9ECE8] dark:bg-[#19201D]">
+            {(
+              [
+                { id: 'catalog', label: 'Catalog' },
+                {
+                  id: 'enrolled',
+                  label: enrolledList.length > 0 ? `My (${enrolledList.length})` : 'My Courses',
+                },
+                { id: 'popular', label: 'Popular' },
+              ] as { id: ViewTab; label: string }[]
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex-1 py-2 px-2 rounded-md text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                  activeTab === tab.id
+                    ? 'bg-white dark:bg-[#101513] text-zinc-900 dark:text-zinc-50 shadow-sm'
+                    : 'text-zinc-600 dark:text-zinc-400'
+                }`}
               >
-                <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5 sm:mt-0" />
-                <span>
-                  Enrolling on this website will <strong>not</strong> make any official changes — it is strictly for reference and filtering only. Please enroll officially on MyCamu.
-                </span>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
-              aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
-              className="self-start sm:self-auto inline-flex items-center gap-2 min-h-[40px] px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
-            >
-              {theme === 'light' ? (
-                <>
-                  <Moon className="w-4 h-4 text-slate-500" />
-                  Dark Mode
-                </>
-              ) : (
-                <>
-                  <Sun className="w-4 h-4 text-amber-400" />
-                  Light Mode
-                </>
-              )}
-            </button>
+                {tab.label}
+              </button>
+            ))}
           </div>
 
-          <div className="mt-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-slate-200 dark:divide-slate-800">
-            <div className="px-5 py-4">
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                Catalog Courses
-              </p>
-              <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white">
-                {deptCourses.length}
-              </p>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                {restrictedDept
-                  ? `${restrictedDept} ∩ 204 SBC/FC list`
-                  : `Across ${deptCategories.length} categories`}
-              </p>
-            </div>
-            <div className="px-5 py-4">
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                Total Enrollments
-              </p>
-              <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-blue-700 dark:text-blue-400">
-                {loadingStats ? '—' : totalCatalogEnrollments}
-              </p>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                Live across all students
-              </p>
-            </div>
-            <div className="px-5 py-4">
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                My Enrolled Courses
-              </p>
-              <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
-                {user ? activeEnrollments.length : '—'}
-              </p>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                {user
-                  ? removedEnrollments.length > 0
-                    ? `${removedEnrollments.length} removed — drop needed`
-                    : 'Saved to your account'
-                  : 'Sign in to enroll'}
-              </p>
-            </div>
-            <div className="px-5 py-4">
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                My Credits Selected
-              </p>
-              <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white">
-                {user ? myTotalCredits : '—'}
-              </p>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                {user ? 'Combined credit load' : 'Tracks as you enroll'}
-              </p>
-            </div>
-          </div>
-          {/* Batch allocation & enrollment window strip */}
-          <div className="mt-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-5 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          {/* Mobile compact batch & actions strip */}
+          <div className="no-print lg:hidden mb-5 bg-white dark:bg-[#141917] border border-[#E3E6E2] dark:border-[#242B28] rounded-xl p-3.5 space-y-3">
             {hasBatch && activeWinInfo ? (
-              <div className="flex items-start gap-3 min-w-0">
-                <CalendarClock className="w-4 h-4 text-blue-700 dark:text-blue-400 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2.5 min-w-0">
+                <CalendarClock className="w-4 h-4 text-pine-700 dark:text-emerald-400 shrink-0 mt-0.5" />
                 <div className="min-w-0">
-                  <p className="text-sm text-slate-900 dark:text-white flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                    {activeName && <span className="font-semibold">{activeName}</span>}
+                  <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 flex flex-wrap items-center gap-x-1.5">
+                    {activeName && <span>{activeName}</span>}
                     {activeRegn && (
-                      <span className="font-mono text-xs text-slate-600 dark:text-slate-400 tabular-nums">
+                      <span className="font-mono text-[11px] font-normal text-zinc-500 dark:text-zinc-400">
                         {activeRegn}
                       </span>
                     )}
-                    {(activeYear || activeDept) && (
-                      <span className="text-xs text-slate-500 dark:text-slate-400">
-                        {activeYear}
-                        {activeYear && activeDept ? ' · ' : ''}
-                        {activeDept}
-                      </span>
-                    )}
-                    <span className="text-xs font-bold text-blue-700 dark:text-blue-400">
+                    <span className="text-pine-700 dark:text-emerald-400 font-bold">
                       {activeWinInfo.batchLabel} ({activeWinInfo.trackShort})
                     </span>
                   </p>
-                  <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
-                    {activeWinInfo.isScheduled ? (
-                      <>
-                        Enrollment starts:{' '}
-                        <span className="font-semibold font-mono tabular-nums text-slate-900 dark:text-white">
-                          {activeWinInfo.date}
-                        </span>
-                        <span aria-hidden="true" className="mx-1.5 text-slate-300 dark:text-slate-600">
-                          ·
-                        </span>
-                        <span className="font-semibold text-slate-900 dark:text-white">
-                          {activeWinInfo.timeSlot}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        Enrollment start: {activeWinInfo.startHeadline}. Confirm exact time slot with your department circular.
-                      </>
-                    )}
+                  <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                    {activeWinInfo.isScheduled
+                      ? `${activeWinInfo.date} · ${activeWinInfo.timeSlot}`
+                      : activeWinInfo.startHeadline}
                   </p>
                 </div>
               </div>
             ) : (
-              <div className="flex items-center gap-3 min-w-0">
-                <IdCard className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" />
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+              <div className="flex items-center gap-2.5 text-xs text-zinc-600 dark:text-zinc-400">
+                <IdCard className="w-4 h-4 text-zinc-400 shrink-0" />
+                <span>
                   {profileLoading
-                    ? 'Checking your batch allocation...'
-                    : 'Enter your Register Number to see your Even 2026–27 Term-1 batch and when enrollment starts.'}
-                </p>
+                    ? 'Checking batch allocation...'
+                    : 'Enter Register No. to see your batch and dept course list.'}
+                </span>
               </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-2 self-start md:self-auto shrink-0">
+            <div className="flex flex-wrap items-center gap-2">
               {hasBatch && activeWinInfo && (
                 <button
                   type="button"
-                  onClick={() => {
-                    const normalized = activeTrack.trim().toUpperCase();
-                    if (normalized === 'SBC') setTrackFilter('SBC');
-                    else if (normalized === 'FC') setTrackFilter('FC');
-                    else setTrackFilter('SBC_OR_FC');
-                    setActiveTab('catalog');
-                  }}
-                  className="min-h-[36px] px-3 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/70 dark:bg-indigo-950/40 hover:bg-indigo-100/80 dark:hover:bg-indigo-950/70 text-xs font-semibold text-indigo-700 dark:text-indigo-300 transition-colors cursor-pointer whitespace-nowrap"
+                  onClick={handleShowTrackCourses}
+                  className="min-h-[34px] px-2.5 py-1 rounded-lg bg-pine-50 dark:bg-emerald-950/50 text-xs font-semibold text-pine-800 dark:text-emerald-300 cursor-pointer whitespace-nowrap"
                 >
-                  Show {activeWinInfo.trackShort} Courses
+                  {activeWinInfo.trackShort} Courses
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => setReminderModalOpen(true)}
-                className="min-h-[36px] px-3 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800/80 bg-blue-50/70 dark:bg-blue-950/40 hover:bg-blue-100/80 dark:hover:bg-blue-950/70 text-xs font-semibold text-blue-700 dark:text-blue-300 inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#DCE0DC] dark:border-[#2C3430] text-xs font-medium text-zinc-700 dark:text-zinc-200 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
               >
                 <Bell className="w-3.5 h-3.5" />
-                {reminderPrefs.enabled ? `Remind ${reminderPrefs.leadMinutes}m before` : 'Reminder Off'}
+                {reminderPrefs.enabled ? `${reminderPrefs.leadMinutes}m` : 'Reminder'}
               </button>
               {isAdminUser(user) && (
-                <button
-                  type="button"
-                  onClick={() => setAdminLookupOpen(true)}
-                  className="min-h-[36px] px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white text-xs font-semibold text-white dark:text-slate-900 inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <Lock className="w-3.5 h-3.5" />
-                  Student Lookup
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setAdminLookupOpen(true)}
+                    className="min-h-[34px] px-2.5 py-1 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                  >
+                    <Lock className="w-3 h-3" />
+                    Lookup
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAdminSubmissionsOpen(true)}
+                    className="min-h-[34px] px-2.5 py-1 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                  >
+                    <Inbox className="w-3 h-3" />
+                    Submissions
+                  </button>
+                </>
               )}
               <button
                 type="button"
                 onClick={() => setRegnModalOpen(true)}
-                className="min-h-[36px] px-3.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+                className="min-h-[34px] px-3 py-1 rounded-lg border border-[#DCE0DC] dark:border-[#2C3430] bg-zinc-50 dark:bg-zinc-900 text-xs font-semibold text-zinc-800 dark:text-zinc-100 cursor-pointer whitespace-nowrap"
               >
-                {hasBatch || activeRegn ? 'Change Register No.' : 'Check My Batch'}
+                {hasBatch || activeRegn ? 'Change Regn' : 'Check Batch'}
               </button>
             </div>
           </div>
-        </section>
+
+          {/* Open editorial header & hairline KPI ledger */}
+          {activeTab === 'catalog' && (
+            <section className="no-print mb-7 animate-settle">
+              <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+                <div>
+                  <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50 text-balance">
+                    Course Catalog
+                  </h1>
+                  <p className="mt-1.5 text-sm text-zinc-600 dark:text-zinc-400 max-w-2xl">
+                    Shortlist subjects for reference and track live student interest across your department&apos;s eligible list.
+                  </p>
+                </div>
+
+                {restrictedDept && (
+                  <p className="text-xs font-medium text-pine-800 dark:text-emerald-300 bg-pine-50 dark:bg-emerald-950/45 border border-pine-200 dark:border-emerald-900/60 px-3 py-1.5 rounded-lg self-start lg:self-auto whitespace-nowrap">
+                    Auto-filtered for {restrictedDept} ({deptCourses.length} courses)
+                  </p>
+                )}
+              </div>
+
+              <div
+                role="note"
+                className="mt-4 inline-flex items-start sm:items-center gap-2 px-3.5 py-2 rounded-lg border border-amber-300/90 dark:border-amber-800/70 bg-amber-50/90 dark:bg-amber-950/35 text-xs sm:text-sm font-medium text-amber-950 dark:text-amber-100"
+              >
+                <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5 sm:mt-0" />
+                <span>
+                  Enrolling on this website will <strong>not</strong> make any official changes — it is strictly for reference and filtering only. Please enroll officially on MyCamu.
+                </span>
+              </div>
+
+              {/* Open hairline KPI strip */}
+              <div className="mt-6 pt-5 pb-5 border-y border-[#E3E6E2] dark:border-[#242B28] grid grid-cols-2 lg:grid-cols-4 gap-y-5 divide-x-0 lg:divide-x divide-[#E3E6E2] dark:divide-[#242B28]">
+                <div className="lg:pr-6">
+                  <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                    Catalog Courses
+                  </p>
+                  <p className="mt-1 font-display text-3xl font-bold tabular-nums text-zinc-900 dark:text-zinc-50 leading-none">
+                    {deptCourses.length}
+                  </p>
+                  <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+                    {restrictedDept
+                      ? `${restrictedDept} ∩ 204 SBC/FC list`
+                      : `Across ${deptCategories.length} categories`}
+                  </p>
+                </div>
+                <div className="lg:px-6">
+                  <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                    Total Enrollments
+                  </p>
+                  <p className="mt-1 font-display text-3xl font-bold tabular-nums text-pine-700 dark:text-emerald-400 leading-none">
+                    {loadingStats ? '—' : totalCatalogEnrollments}
+                  </p>
+                  <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+                    Live across all students
+                  </p>
+                </div>
+                <div className="lg:px-6">
+                  <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                    My Shortlisted
+                  </p>
+                  <p className="mt-1 font-display text-3xl font-bold tabular-nums text-zinc-900 dark:text-zinc-50 leading-none">
+                    {user ? activeEnrollments.length : '—'}
+                  </p>
+                  <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+                    {user
+                      ? removedEnrollments.length > 0
+                        ? `${removedEnrollments.length} removed — drop needed`
+                        : 'Saved to your account'
+                      : 'Sign in to shortlist'}
+                  </p>
+                </div>
+                <div className="lg:pl-6">
+                  <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                    Credits Selected
+                  </p>
+                  <p className="mt-1 font-display text-3xl font-bold tabular-nums text-zinc-900 dark:text-zinc-50 leading-none">
+                    {user ? myTotalCredits : '—'}
+                  </p>
+                  <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+                    {user ? 'Combined credit load' : 'Tracks as you select'}
+                  </p>
+                </div>
+              </div>
+            </section>
+          )}
+
+        {activeDept && !restrictedDept && (
+          <div
+            role="note"
+            className="no-print mb-5 px-4 py-3.5 rounded-xl border border-amber-300 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/35 text-xs sm:text-sm text-amber-950 dark:text-amber-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+          >
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <p className="font-semibold">
+                  This course list is not filtered for {activeDept} yet.
+                </p>
+                <p className="text-xs text-amber-900/90 dark:text-amber-200/90 leading-relaxed">
+                  Please manually filter and verify your eligible courses using{' '}
+                  <span className="font-semibold">MyCamu → Curriculum</span>.
+                </p>
+                <p className="text-xs text-amber-900/90 dark:text-amber-200/90 leading-relaxed">
+                  To help us add <span className="font-semibold">{activeDept}</span>, please share your department&apos;s course list using a{' '}
+                  <span className="font-semibold">laptop</span>:{' '}
+                  <span className="font-mono font-medium">
+                    Menu → Enrollment → Curriculum → Copy all courses
+                  </span>
+                  .
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setUploadModalOpen(true)}
+              className="self-start sm:self-center min-h-[38px] px-3.5 py-2 rounded-lg bg-amber-700 hover:bg-amber-800 dark:bg-amber-600 dark:hover:bg-amber-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              Upload / Paste {activeDept} List
+            </button>
+          </div>
+        )}
 
         {statsError && (
           <div className="mb-5 px-4 py-3 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-sm text-amber-800 dark:text-amber-300">
@@ -1037,24 +1102,24 @@ export default function App() {
         ) : (
           <div className="space-y-4">
             {/* Search & filter toolbar */}
-            <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+            <section className="bg-white dark:bg-[#141917] border border-[#E3E6E2] dark:border-[#242B28] rounded-xl p-4">
               <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
                 <div className="md:col-span-3 relative">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search code, title, SBC/FC..."
                     aria-label="Search courses"
-                    className="w-full h-10 pl-9 pr-8 text-sm rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-600 transition-colors"
+                    className="w-full h-10 pl-9 pr-8 text-sm rounded-lg bg-[#F7F8F7] dark:bg-[#0E1311] border border-[#DCE0DC] dark:border-[#2C3430] text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-pine-700/25 focus:border-pine-700 transition-colors"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
                       aria-label="Clear search"
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 cursor-pointer"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -1066,7 +1131,7 @@ export default function App() {
                     value={trackFilter}
                     onChange={(e) => setTrackFilter(e.target.value as TrackFilter)}
                     aria-label="Filter by SBC or FC type"
-                    className="w-full h-10 px-3 text-sm rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-600 cursor-pointer"
+                    className="w-full h-10 px-3 text-sm rounded-lg bg-[#F7F8F7] dark:bg-[#0E1311] border border-[#DCE0DC] dark:border-[#2C3430] text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-pine-700/25 focus:border-pine-700 cursor-pointer"
                   >
                     <option value="ALL">All Types ({deptCourses.length})</option>
                     <option value="SBC">SBC Only</option>
@@ -1079,7 +1144,7 @@ export default function App() {
                     value={categoryFilter}
                     onChange={(e) => setCategoryFilter(e.target.value)}
                     aria-label="Filter by category"
-                    className="w-full h-10 px-3 text-sm rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-600 cursor-pointer"
+                    className="w-full h-10 px-3 text-sm rounded-lg bg-[#F7F8F7] dark:bg-[#0E1311] border border-[#DCE0DC] dark:border-[#2C3430] text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-pine-700/25 focus:border-pine-700 cursor-pointer"
                   >
                     <option value="ALL">All Categories</option>
                     {deptCategories.map((cat) => (
@@ -1095,7 +1160,7 @@ export default function App() {
                     value={creditsFilter}
                     onChange={(e) => setCreditsFilter(e.target.value)}
                     aria-label="Filter by credits"
-                    className="w-full h-10 px-3 text-sm rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-600 cursor-pointer"
+                    className="w-full h-10 px-3 text-sm rounded-lg bg-[#F7F8F7] dark:bg-[#0E1311] border border-[#DCE0DC] dark:border-[#2C3430] text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-pine-700/25 focus:border-pine-700 cursor-pointer"
                   >
                     <option value="ALL">All Credits</option>
                     {deptCreditOptions.map((credit) => (
@@ -1111,12 +1176,12 @@ export default function App() {
                     value={enrollmentFilter}
                     onChange={(e) => setEnrollmentFilter(e.target.value as EnrollmentFilter)}
                     aria-label="Filter by enrollment status"
-                    className="w-full h-10 px-3 text-sm rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-600 cursor-pointer"
+                    className="w-full h-10 px-3 text-sm rounded-lg bg-[#F7F8F7] dark:bg-[#0E1311] border border-[#DCE0DC] dark:border-[#2C3430] text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-pine-700/25 focus:border-pine-700 cursor-pointer"
                   >
                     <option value="all">All Statuses</option>
                     <option value="has_students">Has Enrollments</option>
-                    <option value="enrolled">My Enrolled</option>
-                    <option value="not_enrolled">Not Enrolled</option>
+                    <option value="enrolled">My Shortlisted</option>
+                    <option value="not_enrolled">Not Shortlisted</option>
                   </select>
                 </div>
 
@@ -1126,7 +1191,7 @@ export default function App() {
                     onClick={resetFilters}
                     disabled={!hasActiveFilters && sortKey === 'code' && sortDir === 'asc'}
                     title="Reset filters"
-                    className="w-full md:w-auto h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap"
+                    className="w-full md:w-auto h-10 px-3 rounded-lg border border-[#DCE0DC] dark:border-[#2C3430] bg-white dark:bg-[#141917] hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs font-medium text-zinc-700 dark:text-zinc-200 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span className="md:hidden lg:inline">Reset</span>
@@ -1134,41 +1199,45 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="text-slate-600 dark:text-slate-400">
+              <div className="mt-3 pt-3 border-t border-[#EBEEEA] dark:border-[#202623] flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="text-zinc-600 dark:text-zinc-400">
                   {restrictedDept ? (
                     <>
                       Showing{' '}
-                      <span className="font-semibold text-slate-900 dark:text-white">
+                      <span className="font-semibold text-zinc-900 dark:text-zinc-100">
                         {deptCourses.length} courses
                       </span>{' '}
                       ({restrictedDept} curriculum ∩ 204 SBC/FC list) · Auto-selected from Register No.
                     </>
                   ) : activeDept ? (
                     <>
-                      Showing all {deptCourses.length} SBC/FC courses ({activeDept} curriculum sheet not uploaded yet)
+                      Showing all {deptCourses.length} SBC/FC courses — not filtered for{' '}
+                      <span className="font-semibold text-zinc-900 dark:text-zinc-100">
+                        {activeDept}
+                      </span>{' '}
+                      (check MyCamu → Curriculum)
                     </>
                   ) : (
                     'Enter your Register No. to auto-load your department’s course list & categories.'
                   )}
                 </span>
-                <span className="text-slate-500 dark:text-slate-400">
-                  CSE: 63 courses · CSE(CS): 99 courses
+                <span className="text-zinc-500 dark:text-zinc-400 font-mono tabular-nums">
+                  CSE: 63 · CSE(CS): 99
                 </span>
               </div>
             </section>
 
             {/* Desktop table */}
-            <section className="hidden md:block bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+            <section className="hidden md:block bg-white dark:bg-[#141917] border border-[#E3E6E2] dark:border-[#242B28] rounded-xl overflow-hidden">
               <div className="table-scroll overflow-x-auto max-h-[68vh]">
                 <table className="w-full text-left border-collapse">
-                  <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-slate-800/95 backdrop-blur border-b border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  <thead className="sticky top-0 z-10 bg-[#F7F9F7]/95 dark:bg-[#19201D]/95 backdrop-blur border-b border-[#E3E6E2] dark:border-[#242B28] text-xs font-semibold text-zinc-600 dark:text-zinc-300">
                     <tr>
                       <th className="py-3 px-4 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => handleSort('code')}
-                          className="inline-flex items-center gap-1.5 hover:text-blue-700 dark:hover:text-blue-400 cursor-pointer whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 hover:text-pine-700 dark:hover:text-emerald-400 cursor-pointer whitespace-nowrap"
                         >
                           Code
                           {renderSortIcon('code')}
@@ -1178,7 +1247,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => handleSort('name')}
-                          className="inline-flex items-center gap-1.5 hover:text-blue-700 dark:hover:text-blue-400 cursor-pointer whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 hover:text-pine-700 dark:hover:text-emerald-400 cursor-pointer whitespace-nowrap"
                         >
                           Course Title
                           {renderSortIcon('name')}
@@ -1188,7 +1257,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => handleSort('track')}
-                          className="inline-flex items-center gap-1.5 hover:text-blue-700 dark:hover:text-blue-400 cursor-pointer whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 hover:text-pine-700 dark:hover:text-emerald-400 cursor-pointer whitespace-nowrap"
                         >
                           Type
                           {renderSortIcon('track')}
@@ -1198,7 +1267,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => handleSort('category')}
-                          className="inline-flex items-center gap-1.5 hover:text-blue-700 dark:hover:text-blue-400 cursor-pointer whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 hover:text-pine-700 dark:hover:text-emerald-400 cursor-pointer whitespace-nowrap"
                         >
                           Category
                           {renderSortIcon('category')}
@@ -1208,7 +1277,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => handleSort('credits')}
-                          className="inline-flex items-center justify-end gap-1.5 hover:text-blue-700 dark:hover:text-blue-400 cursor-pointer whitespace-nowrap"
+                          className="inline-flex items-center justify-end gap-1.5 hover:text-pine-700 dark:hover:text-emerald-400 cursor-pointer whitespace-nowrap"
                         >
                           Credits
                           {renderSortIcon('credits')}
@@ -1219,7 +1288,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => handleSort('enrolled')}
-                          className="inline-flex items-center justify-end gap-1.5 hover:text-blue-700 dark:hover:text-blue-400 cursor-pointer whitespace-nowrap"
+                          className="inline-flex items-center justify-end gap-1.5 hover:text-pine-700 dark:hover:text-emerald-400 cursor-pointer whitespace-nowrap"
                         >
                           Enrolled
                           {renderSortIcon('enrolled')}
@@ -1228,7 +1297,7 @@ export default function App() {
                       <th className="py-3 px-4 text-right whitespace-nowrap">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                  <tbody className="divide-y divide-[#EBEEEA] dark:divide-[#202623] text-sm">
                     {filteredCourses.map((course) => {
                       const count = statsMap[course.code]?.enrolledCount ?? 0;
                       const isEnrolled = Boolean(userEnrollments[course.code]);
@@ -1244,18 +1313,18 @@ export default function App() {
                           key={course.code}
                           className={`transition-colors ${
                             isEnrolled
-                              ? 'bg-emerald-50/40 dark:bg-emerald-950/15 hover:bg-emerald-50/70 dark:hover:bg-emerald-950/25'
-                              : 'hover:bg-slate-50/90 dark:hover:bg-slate-800/40'
+                              ? 'bg-pine-50/55 dark:bg-emerald-950/20 hover:bg-pine-50 dark:hover:bg-emerald-950/30'
+                              : 'hover:bg-[#F7F9F7] dark:hover:bg-[#19201D]'
                           }`}
                         >
-                          <td className="py-3 px-4 font-mono text-xs font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                          <td className="py-3 px-4 font-mono text-xs font-semibold text-zinc-700 dark:text-zinc-300 whitespace-nowrap">
                             {course.code}
                           </td>
                           <td className="py-3 px-4 max-w-md">
                             <button
                               type="button"
                               onClick={() => setSelectedCourse(course)}
-                              className="text-left font-medium text-slate-900 dark:text-white hover:text-blue-700 dark:hover:text-blue-400 transition-colors cursor-pointer"
+                              className="text-left font-medium text-zinc-900 dark:text-zinc-100 hover:text-pine-700 dark:hover:text-emerald-400 transition-colors cursor-pointer"
                             >
                               {course.name}
                             </button>
@@ -1266,7 +1335,7 @@ export default function App() {
                                 {course.track}
                               </span>
                             ) : (
-                              <span className="text-slate-400 dark:text-slate-600 font-normal">
+                              <span className="text-zinc-400 dark:text-zinc-600 font-normal">
                                 —
                               </span>
                             )}
@@ -1282,10 +1351,10 @@ export default function App() {
                                 : formatCategory(getCourseCategoryForDept(course, curriculumDept))}
                             </span>
                           </td>
-                          <td className="py-3 px-4 text-right font-mono tabular-nums font-medium text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                          <td className="py-3 px-4 text-right font-mono tabular-nums font-medium text-zinc-800 dark:text-zinc-200 whitespace-nowrap">
                             {course.creditsKnown === false ? '—' : course.credits}
                           </td>
-                          <td className="py-3 px-4 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                          <td className="py-3 px-4 text-xs text-zinc-500 dark:text-zinc-400 whitespace-nowrap">
                             {reqCodes.length === 0 ? (
                               '—'
                             ) : (
@@ -1294,12 +1363,12 @@ export default function App() {
                                   const match = COURSE_MAP.get(code);
                                   return (
                                     <span key={code} className="inline-flex items-center">
-                                      {i > 0 && <span className="mr-1 text-slate-300 dark:text-slate-600">,</span>}
+                                      {i > 0 && <span className="mr-1 text-zinc-300 dark:text-zinc-600">,</span>}
                                       {match ? (
                                         <button
                                           type="button"
                                           onClick={() => setSelectedCourse(match)}
-                                          className="text-blue-700 dark:text-blue-400 hover:underline cursor-pointer"
+                                          className="text-pine-700 dark:text-emerald-400 hover:underline cursor-pointer"
                                         >
                                           {code}
                                         </button>
@@ -1313,7 +1382,7 @@ export default function App() {
                                   <button
                                     type="button"
                                     onClick={() => setSelectedCourse(course)}
-                                    className="text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+                                    className="text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 cursor-pointer"
                                   >
                                     +{reqCodes.length - 2}
                                   </button>
@@ -1326,15 +1395,15 @@ export default function App() {
                               <span
                                 className={`font-mono tabular-nums text-sm font-semibold ${
                                   count > 0
-                                    ? 'text-slate-900 dark:text-white'
-                                    : 'text-slate-400 dark:text-slate-500'
+                                    ? 'text-zinc-900 dark:text-zinc-100'
+                                    : 'text-zinc-400 dark:text-zinc-500'
                                 }`}
                               >
                                 {loadingStats ? '—' : count}
                               </span>
-                              <div className="mt-1 w-14 h-1 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                              <div className="mt-1 w-14 h-1 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
                                 <div
-                                  className="h-full rounded-full bg-blue-600 dark:bg-blue-400 transition-all duration-300"
+                                  className="h-full rounded-full bg-pine-700 dark:bg-emerald-400 transition-all duration-300"
                                   style={{ width: `${fillPct}%` }}
                                 />
                               </div>
@@ -1349,8 +1418,8 @@ export default function App() {
                               }}
                               className={`min-h-[34px] min-w-[94px] px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60 ${
                                 isEnrolled
-                                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800 dark:hover:bg-emerald-950'
-                                  : 'bg-blue-700 hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white'
+                                  ? 'bg-pine-50 text-pine-800 border border-pine-200 hover:bg-pine-100 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800 dark:hover:bg-emerald-950'
+                                  : 'bg-pine-700 hover:bg-pine-800 dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-zinc-950 text-white'
                               }`}
                             >
                               {isBusy ? (
@@ -1372,23 +1441,23 @@ export default function App() {
 
               {filteredCourses.length === 0 && (
                 <div className="px-6 py-14 text-center">
-                  <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                  <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
                     No courses match your current search or filters.
                   </p>
                   <button
                     type="button"
                     onClick={resetFilters}
-                    className="mt-3 min-h-[38px] px-4 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+                    className="mt-3 min-h-[38px] px-4 py-1.5 rounded-lg bg-pine-700 hover:bg-pine-800 dark:bg-emerald-500 dark:text-zinc-950 text-white text-xs font-semibold transition-colors cursor-pointer"
                   >
                     Clear Filters
                   </button>
                 </div>
               )}
 
-              <div className="px-4 py-3 bg-slate-50/80 dark:bg-slate-800/40 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
+              <div className="px-4 py-3 bg-[#F7F9F7] dark:bg-[#19201D] border-t border-[#E3E6E2] dark:border-[#242B28] flex items-center justify-between gap-4 text-xs text-zinc-500 dark:text-zinc-400">
                 <span>
                   Showing{' '}
-                  <span className="font-mono tabular-nums font-medium text-slate-700 dark:text-slate-200">
+                  <span className="font-mono tabular-nums font-semibold text-zinc-800 dark:text-zinc-200">
                     {filteredCourses.length}
                   </span>{' '}
                   of {deptCourses.length} courses
@@ -1400,14 +1469,14 @@ export default function App() {
             {/* Mobile card list */}
             <section className="md:hidden space-y-3">
               {filteredCourses.length === 0 ? (
-                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-6 py-12 text-center">
-                  <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                <div className="bg-white dark:bg-[#141917] border border-[#E3E6E2] dark:border-[#242B28] rounded-xl px-6 py-12 text-center">
+                  <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
                     No courses match your filters.
                   </p>
                   <button
                     type="button"
                     onClick={resetFilters}
-                    className="mt-3 min-h-[40px] px-4 py-2 rounded-lg bg-blue-700 text-white text-xs font-semibold cursor-pointer"
+                    className="mt-3 min-h-[40px] px-4 py-2 rounded-lg bg-pine-700 dark:bg-emerald-500 dark:text-zinc-950 text-white text-xs font-semibold cursor-pointer"
                   >
                     Clear Filters
                   </button>
@@ -1421,14 +1490,14 @@ export default function App() {
                   return (
                     <div
                       key={course.code}
-                      className={`bg-white dark:bg-slate-900 border rounded-xl p-4 ${
+                      className={`bg-white dark:bg-[#141917] border rounded-xl p-4 ${
                         isEnrolled
-                          ? 'border-emerald-300 dark:border-emerald-800'
-                          : 'border-slate-200 dark:border-slate-800'
+                          ? 'border-pine-200 dark:border-emerald-800'
+                          : 'border-[#E3E6E2] dark:border-[#242B28]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-mono font-semibold text-slate-600 dark:text-slate-400 inline-flex items-center gap-2">
+                        <span className="font-mono font-semibold text-zinc-600 dark:text-zinc-400 inline-flex items-center gap-2">
                           {course.code}
                           {course.track && (
                             <span className={`font-sans font-bold ${TRACK_TEXT_COLORS[course.track]}`}>
@@ -1436,7 +1505,7 @@ export default function App() {
                             </span>
                           )}
                         </span>
-                        <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                        <span className="font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
                           {course.creditsKnown === false
                             ? '— cr'
                             : `${course.credits} ${course.credits === 1 ? 'cr' : 'crs'}`}
@@ -1445,7 +1514,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setSelectedCourse(course)}
-                        className="mt-1.5 text-left text-base font-semibold text-slate-900 dark:text-white leading-snug cursor-pointer"
+                        className="mt-1.5 text-left text-base font-semibold text-zinc-900 dark:text-zinc-100 leading-snug cursor-pointer"
                       >
                         {course.name}
                       </button>
@@ -1458,9 +1527,9 @@ export default function App() {
                           ? 'Term-1 SBC / FC List'
                           : formatCategory(getCourseCategoryForDept(course, curriculumDept))}
                       </p>
-                      <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
-                        <span className="text-xs text-slate-600 dark:text-slate-400">
-                          <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-white">
+                      <div className="mt-4 pt-3 border-t border-[#EBEEEA] dark:border-[#202623] flex items-center justify-between gap-3">
+                        <span className="text-xs text-zinc-600 dark:text-zinc-400">
+                          <span className="font-mono tabular-nums font-semibold text-zinc-900 dark:text-zinc-100">
                             {loadingStats ? '—' : count}
                           </span>{' '}
                           {count === 1 ? 'student enrolled' : 'students enrolled'}
@@ -1473,8 +1542,8 @@ export default function App() {
                           }}
                           className={`min-h-[40px] min-w-[100px] px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 ${
                             isEnrolled
-                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'
-                              : 'bg-blue-700 text-white dark:bg-blue-600'
+                              ? 'bg-pine-50 text-pine-800 border border-pine-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
+                              : 'bg-pine-700 text-white dark:bg-emerald-500 dark:text-zinc-950'
                           }`}
                         >
                           {isBusy ? (
@@ -1496,16 +1565,16 @@ export default function App() {
         )}
       </main>
 
-      <footer className="no-print border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+      <footer className="no-print border-t border-[#E3E6E2] dark:border-[#242B28] bg-white dark:bg-[#121715]">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span>CourseDesk · College Course Registration</span>
-            <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
+            <span aria-hidden="true" className="text-zinc-300 dark:text-zinc-600">
               ·
             </span>
             <span>
               Powered by{' '}
-              <span className="font-semibold text-slate-700 dark:text-slate-200">
+              <span className="font-semibold text-zinc-700 dark:text-zinc-200">
                 Craft Hub
               </span>{' '}
               (
@@ -1513,7 +1582,7 @@ export default function App() {
                 href="https://crafthub.ai.studio"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-mono text-blue-700 dark:text-blue-400 hover:underline"
+                className="font-mono text-pine-700 dark:text-emerald-400 hover:underline"
               >
                 crafthub.ai.studio
               </a>
@@ -1523,6 +1592,7 @@ export default function App() {
           <span>For reference and filtering only — enroll officially on MyCamu.</span>
         </div>
       </footer>
+      </div>
 
       <CourseDrawer
         course={selectedCourse}
@@ -1575,12 +1645,36 @@ export default function App() {
         onSendTest={handleSendTestNotification}
       />
 
+      <CurriculumUploadModal
+        open={uploadModalOpen}
+        user={user}
+        defaultDepartment={activeDept}
+        rollNumber={activeRegn}
+        studentName={activeName}
+        onClose={() => setUploadModalOpen(false)}
+        onRequestSignIn={() => {
+          void signInWithGoogle();
+        }}
+        onSubmitted={(dept, count) => {
+          showToast(
+            `Submitted ${dept} curriculum list (${count} ${count === 1 ? 'course' : 'courses'}) for review.`,
+            'success',
+          );
+        }}
+      />
+
       {isAdminUser(user) && (
-        <AdminStudentLookupModal
-          open={adminLookupOpen}
-          onClose={() => setAdminLookupOpen(false)}
-          onSelectCourse={(course) => setSelectedCourse(course)}
-        />
+        <>
+          <AdminStudentLookupModal
+            open={adminLookupOpen}
+            onClose={() => setAdminLookupOpen(false)}
+            onSelectCourse={(course) => setSelectedCourse(course)}
+          />
+          <AdminSubmissionsModal
+            open={adminSubmissionsOpen}
+            onClose={() => setAdminSubmissionsOpen(false)}
+          />
+        </>
       )}
 
       {/* Non-blocking status toast */}
@@ -1588,12 +1682,12 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className={`no-print fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl border shadow-lg text-sm font-medium flex items-center gap-3 ${
+          className={`no-print fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl border shadow-lg text-sm font-medium flex items-center gap-3 animate-settle ${
             toast.tone === 'success'
-              ? 'bg-white dark:bg-slate-900 border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-300'
+              ? 'bg-white dark:bg-[#141917] border-pine-300 dark:border-emerald-700 text-pine-800 dark:text-emerald-300'
               : toast.tone === 'error'
-              ? 'bg-white dark:bg-slate-900 border-red-300 dark:border-red-700 text-red-700 dark:text-red-300'
-              : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200'
+              ? 'bg-white dark:bg-[#141917] border-red-300 dark:border-red-800 text-red-700 dark:text-red-300'
+              : 'bg-white dark:bg-[#141917] border-[#DCE0DC] dark:border-[#2C3430] text-zinc-800 dark:text-zinc-200'
           }`}
         >
           <span className="truncate">{toast.message}</span>
@@ -1601,7 +1695,7 @@ export default function App() {
             type="button"
             onClick={() => setToast(null)}
             aria-label="Dismiss notification"
-            className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 shrink-0 cursor-pointer"
+            className="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>

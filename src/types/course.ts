@@ -67,6 +67,17 @@ export interface AdminStudentLookupResult {
   enrollments: Enrollment[];
 }
 
+export interface CurriculumSubmission {
+  id: string;
+  userId: string;
+  department: string;
+  rollNumber: string;
+  studentName: string;
+  courseCount: number;
+  content: string;
+  submittedAt: Date | null;
+}
+
 export type ViewTab = 'catalog' | 'enrolled' | 'popular';
 
 export type SortKey = 'code' | 'name' | 'category' | 'track' | 'credits' | 'enrolled';

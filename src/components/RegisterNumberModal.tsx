@@ -63,9 +63,7 @@ export function RegisterNumberModal({
       setLookingUp(true);
       lookupStudentByRegnNo(seed)
         .then((res) => {
-          if (res) {
-            setMatched(res);
-          }
+          if (res) setMatched(res);
           setHasSearched(true);
         })
         .catch(() => {
@@ -125,7 +123,6 @@ export function RegisterNumberModal({
 
   const handleConfirm = async () => {
     if (!matched) return;
-
     if (!user) {
       onGuestMatched(matched);
       onClose();
@@ -183,51 +180,49 @@ export function RegisterNumberModal({
 
   return (
     <div
-      className="no-print fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]"
+      className="no-print fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/50 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="regn-modal-title"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden"
+        className="w-full max-w-lg bg-white dark:bg-[#141917] border border-[#E3E6E2] dark:border-[#242B28] rounded-2xl shadow-2xl overflow-hidden animate-settle"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="px-6 pt-5 pb-4 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-4">
+        <div className="px-6 pt-5 pb-4 border-b border-[#E3E6E2] dark:border-[#242B28] flex items-start justify-between gap-4">
           <div>
             <h2
               id="regn-modal-title"
-              className="text-lg font-bold text-slate-900 dark:text-white"
+              className="font-display text-xl font-bold text-zinc-900 dark:text-zinc-50"
             >
               {user ? 'Enter Your Register Number' : 'Check Your Batch & Slot'}
             </h2>
-            <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-              Look up your Even 2026–27 Term-1 batch allocation and enrollment window.
+            <p className="mt-1 text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">
+              Look up your Even 2026–27 Term-1 batch allocation and department curriculum.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Body */}
         <div className="px-6 py-5 space-y-5">
           <form onSubmit={(e) => void handleLookup(e)} className="space-y-2">
             <label
               htmlFor="modal-regn-input"
-              className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+              className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300"
             >
               College Register Number
             </label>
             <div className="flex items-center gap-2">
               <div className="relative flex-1">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   ref={inputRef}
                   id="modal-regn-input"
@@ -243,22 +238,18 @@ export function RegisterNumberModal({
                     }
                   }}
                   placeholder="e.g. 212226030001"
-                  className="w-full h-11 pl-9 pr-3 text-sm font-mono rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-600"
+                  className="w-full h-11 pl-9 pr-3 text-sm font-mono rounded-lg bg-[#F7F8F7] dark:bg-[#0E1311] border border-[#DCE0DC] dark:border-[#2C3430] text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-pine-700/25 focus:border-pine-700"
                 />
               </div>
               <button
                 type="submit"
                 disabled={lookingUp || !regnInput.trim()}
-                className="h-11 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white text-white dark:text-slate-900 text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                className="h-11 px-4 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-900 text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
               >
-                {lookingUp ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  'Check Batch'
-                )}
+                {lookingUp ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Check Batch'}
               </button>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
               Searches 4,379 records from the Even 2026–27 Term-1 batch allocation sheet.
             </p>
           </form>
@@ -283,68 +274,64 @@ export function RegisterNumberModal({
           )}
 
           {matched && windowInfo && (
-            <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 space-y-4">
+            <div className="rounded-xl border border-pine-200 dark:border-emerald-900/70 bg-pine-50/60 dark:bg-emerald-950/25 p-4 space-y-4">
               <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300">
+                <div className="flex items-center gap-2 text-pine-800 dark:text-emerald-300">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span className="text-xs font-semibold uppercase tracking-wide">
-                    Student Found
-                  </span>
+                  <span className="text-xs font-semibold">Student Found</span>
                 </div>
-                <span className="font-mono text-xs font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                <span className="font-mono text-xs font-semibold text-zinc-600 dark:text-zinc-300 tabular-nums">
                   {matched.regnNo}
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
                 <div className="col-span-2">
-                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
                     Student Name
                   </p>
-                  <p className="font-semibold text-slate-900 dark:text-white">
-                    {matched.name}
-                  </p>
+                  <p className="font-semibold text-zinc-900 dark:text-zinc-100">{matched.name}</p>
                 </div>
                 <div>
-                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
                     Year &amp; Department
                   </p>
-                  <p className="font-medium text-slate-900 dark:text-slate-100">
+                  <p className="font-medium text-zinc-900 dark:text-zinc-100">
                     {matched.year} · {matched.dept}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
                     Assigned Batch
                   </p>
-                  <p className="font-bold text-blue-700 dark:text-blue-400">
+                  <p className="font-bold text-pine-700 dark:text-emerald-400">
                     {windowInfo.batchLabel}
                   </p>
                 </div>
                 <div className="col-span-2">
-                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
                     Term-1 Course Track
                   </p>
-                  <p className="font-medium text-slate-900 dark:text-slate-100">
+                  <p className="font-medium text-zinc-900 dark:text-zinc-100">
                     {windowInfo.trackDescription}
                   </p>
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-emerald-200/80 dark:border-emerald-800/70 flex items-start gap-2.5">
-                <CalendarClock className="w-4 h-4 text-blue-700 dark:text-blue-400 shrink-0 mt-0.5" />
+              <div className="pt-3 border-t border-pine-200/80 dark:border-emerald-900/60 flex items-start gap-2.5">
+                <CalendarClock className="w-4 h-4 text-pine-700 dark:text-emerald-400 shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                  <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
                     {windowInfo.isScheduled ? (
                       <>
                         Enrollment Window:{' '}
-                        <span className="font-mono tabular-nums text-blue-700 dark:text-blue-400">
+                        <span className="font-mono tabular-nums text-pine-700 dark:text-emerald-400">
                           {windowInfo.date}
                         </span>
-                        <span aria-hidden="true" className="mx-1.5 text-slate-400">
+                        <span aria-hidden="true" className="mx-1.5 text-zinc-400">
                           ·
                         </span>
-                        <span className="text-blue-700 dark:text-blue-400">
+                        <span className="text-pine-700 dark:text-emerald-400">
                           {windowInfo.timeSlot}
                         </span>
                       </>
@@ -352,7 +339,7 @@ export function RegisterNumberModal({
                       <>When enrollment starts: {windowInfo.startHeadline}</>
                     )}
                   </p>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                  <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
                     {windowInfo.startDetail}
                   </p>
                 </div>
@@ -360,13 +347,10 @@ export function RegisterNumberModal({
             </div>
           )}
 
-          {saveError && (
-            <p className="text-xs text-red-600 dark:text-red-400">{saveError}</p>
-          )}
+          {saveError && <p className="text-xs text-red-700 dark:text-red-400">{saveError}</p>}
         </div>
 
-        {/* Footer */}
-        <div className="px-6 py-4 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-end gap-2.5">
+        <div className="px-6 py-4 bg-[#F8F9F8] dark:bg-[#101513] border-t border-[#E3E6E2] dark:border-[#242B28] flex flex-wrap items-center justify-end gap-2.5">
           {!user && matched && (
             <button
               type="button"
@@ -374,7 +358,7 @@ export function RegisterNumberModal({
                 onGuestMatched(matched);
                 onRequestSignIn();
               }}
-              className="min-h-[40px] px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer"
+              className="min-h-[40px] px-4 py-2 rounded-lg border border-[#DCE0DC] dark:border-[#2C3430] bg-white dark:bg-[#141917] hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer"
             >
               <LogIn className="w-4 h-4" />
               Sign in &amp; Save
@@ -383,7 +367,7 @@ export function RegisterNumberModal({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[40px] px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-sm font-medium transition-colors cursor-pointer"
+            className="min-h-[40px] px-4 py-2 rounded-lg border border-[#DCE0DC] dark:border-[#2C3430] bg-white dark:bg-[#141917] hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-sm font-medium transition-colors cursor-pointer"
           >
             {user ? 'Skip for now' : 'Close'}
           </button>
@@ -391,13 +375,9 @@ export function RegisterNumberModal({
             type="button"
             disabled={!matched || saving}
             onClick={() => void handleConfirm()}
-            className="min-h-[40px] px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+            className="min-h-[40px] px-4 py-2 rounded-lg bg-pine-700 hover:bg-pine-800 dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-zinc-950 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
           >
-            {saving ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <UserCheck className="w-4 h-4" />
-            )}
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserCheck className="w-4 h-4" />}
             {user ? 'Confirm & Save' : 'Use This Batch'}
           </button>
         </div>

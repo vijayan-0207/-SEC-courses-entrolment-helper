@@ -327,27 +327,27 @@ export const CATEGORY_LABELS: Record<CourseCategory, string> = {
 };
 
 export const CATEGORY_TEXT_COLORS: Record<CourseCategory, string> = {
-  'OPEN ELECTIVE': 'text-sky-700 dark:text-sky-400',
-  'PROFESSIONAL ELECTIVE': 'text-violet-700 dark:text-violet-400',
-  'PROFESSIONAL CORE': 'text-blue-700 dark:text-blue-400',
-  'HUMANITIES AND SCIENCES': 'text-rose-700 dark:text-rose-400',
-  'BASIC SCIENCES': 'text-teal-700 dark:text-teal-400',
-  'ENGINEERING SCIENCES': 'text-cyan-700 dark:text-cyan-400',
-  'MANDATORY COURSES': 'text-amber-700 dark:text-amber-400',
-  'EMPLOYABILITY ENHANCEMENT COURSES': 'text-emerald-700 dark:text-emerald-400',
-  OTHERS: 'text-slate-600 dark:text-slate-400',
+  'OPEN ELECTIVE': 'text-teal-800 dark:text-teal-400',
+  'PROFESSIONAL ELECTIVE': 'text-violet-800 dark:text-violet-400',
+  'PROFESSIONAL CORE': 'text-pine-700 dark:text-emerald-400',
+  'HUMANITIES AND SCIENCES': 'text-rose-800 dark:text-rose-400',
+  'BASIC SCIENCES': 'text-sky-800 dark:text-sky-400',
+  'ENGINEERING SCIENCES': 'text-cyan-800 dark:text-cyan-400',
+  'MANDATORY COURSES': 'text-amber-800 dark:text-amber-400',
+  'EMPLOYABILITY ENHANCEMENT COURSES': 'text-emerald-800 dark:text-emerald-400',
+  OTHERS: 'text-zinc-600 dark:text-zinc-400',
 };
 
 export const CATEGORY_BAR_COLORS: Record<CourseCategory, string> = {
-  'OPEN ELECTIVE': 'bg-sky-600 dark:bg-sky-500',
-  'PROFESSIONAL ELECTIVE': 'bg-violet-600 dark:bg-violet-500',
-  'PROFESSIONAL CORE': 'bg-blue-600 dark:bg-blue-500',
-  'HUMANITIES AND SCIENCES': 'bg-rose-600 dark:bg-rose-500',
-  'BASIC SCIENCES': 'bg-teal-600 dark:bg-teal-500',
-  'ENGINEERING SCIENCES': 'bg-cyan-600 dark:bg-cyan-500',
-  'MANDATORY COURSES': 'bg-amber-600 dark:bg-amber-500',
-  'EMPLOYABILITY ENHANCEMENT COURSES': 'bg-emerald-600 dark:bg-emerald-500',
-  OTHERS: 'bg-slate-500 dark:bg-slate-400',
+  'OPEN ELECTIVE': 'bg-teal-700 dark:bg-teal-400',
+  'PROFESSIONAL ELECTIVE': 'bg-violet-700 dark:bg-violet-400',
+  'PROFESSIONAL CORE': 'bg-pine-700 dark:bg-emerald-400',
+  'HUMANITIES AND SCIENCES': 'bg-rose-700 dark:bg-rose-400',
+  'BASIC SCIENCES': 'bg-sky-700 dark:bg-sky-400',
+  'ENGINEERING SCIENCES': 'bg-cyan-700 dark:bg-cyan-400',
+  'MANDATORY COURSES': 'bg-amber-700 dark:bg-amber-400',
+  'EMPLOYABILITY ENHANCEMENT COURSES': 'bg-emerald-700 dark:bg-emerald-400',
+  OTHERS: 'bg-zinc-500 dark:bg-zinc-400',
 };
 
 /**

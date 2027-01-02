@@ -104,6 +104,30 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidCurriculumSubmission(data) {
+      return data.keys().hasAll(['userId', 'department', 'rollNumber', 'studentName', 'courseCount', 'content', 'submittedAt']) &&
+        data.keys().hasOnly(['userId', 'department', 'rollNumber', 'studentName', 'courseCount', 'content', 'submittedAt']) &&
+        data.userId is string &&
+        data.userId.size() >= 1 &&
+        data.userId.size() <= 128 &&
+        data.userId == request.auth.uid &&
+        data.userId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.department is string &&
+        data.department.size() >= 1 &&
+        data.department.size() <= 80 &&
+        data.rollNumber is string &&
+        data.rollNumber.size() <= 32 &&
+        data.studentName is string &&
+        data.studentName.size() <= 100 &&
+        data.courseCount is int &&
+        data.courseCount >= 1 &&
+        data.courseCount <= 2000 &&
+        data.content is string &&
+        data.content.size() >= 10 &&
+        data.content.size() <= 250000 &&
+        data.submittedAt is timestamp;
+    }
+
     // --- Atomicity Helpers ---
     function isAtomicStatsEnroll(courseCode) {
       return !exists(enrollmentPath(request.auth.uid, courseCode)) &&
@@ -210,6 +234,37 @@ service cloud.firestore {
       allow delete: if isVerifiedUser() &&
         isValidId(userId) &&
         userId == request.auth.uid;
+    }
+
+    // --- /curriculumSubmissions/{submissionId}: Owner-writable, admin-reviewable ---
+    match /curriculumSubmissions/{submissionId} {
+      allow get: if isVerifiedUser() &&
+        isValidId(submissionId) &&
+        (
+          isAdmin() ||
+          (resource != null && resource.data.userId == request.auth.uid) ||
+          (resource == null && submissionId.matches('^' + request.auth.uid + '_[A-Za-z0-9\\-]+$'))
+        );
+
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        resource.data.userId == request.auth.uid
+      );
+
+      allow create: if isVerifiedUser() &&
+        isValidId(submissionId) &&
+        submissionId.matches('^' + request.auth.uid + '_[A-Za-z0-9\\-]+$') &&
+        isValidCurriculumSubmission(incoming()) &&
+        incoming().submittedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(submissionId) &&
+        isValidCurriculumSubmission(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().submittedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['department', 'rollNumber', 'studentName', 'courseCount', 'content', 'submittedAt']);
+
+      allow delete: if isAdmin() && isValidId(submissionId);
     }
   }
 }

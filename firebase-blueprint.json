@@ -121,6 +121,52 @@
         }
       },
       "required": ["userId", "rollNumber", "studentName", "department", "semester", "year", "batch", "termType", "updatedAt"]
+    },
+    "CurriculumSubmission": {
+      "title": "CurriculumSubmission",
+      "description": "Department curriculum course list submitted by a student (pasted or uploaded from MyCamu) for admin review.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the submitting student."
+        },
+        "department": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Academic department code (e.g. AIDS, ECE, IT)."
+        },
+        "rollNumber": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Student register number if linked."
+        },
+        "studentName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Student display name if available."
+        },
+        "courseCount": {
+          "type": "integer",
+          "description": "Number of course rows detected in the submitted list (1 to 2000)."
+        },
+        "content": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 250000,
+          "description": "Raw tab- or comma-separated course curriculum text copied from MyCamu."
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the curriculum list was submitted."
+        }
+      },
+      "required": ["userId", "department", "rollNumber", "studentName", "courseCount", "content", "submittedAt"]
     }
   },
   "firestore": {
@@ -135,6 +181,10 @@
     "/studentProfiles/{userId}": {
       "schema": { "$ref": "#/entities/StudentProfile" },
       "description": "Private academic registration metadata belonging strictly to the owning student."
+    },
+    "/curriculumSubmissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/CurriculumSubmission" },
+      "description": "Student-submitted MyCamu curriculum sheets for departments awaiting filtering; readable by the admin and the submitting owner."
     }
   }
 }
