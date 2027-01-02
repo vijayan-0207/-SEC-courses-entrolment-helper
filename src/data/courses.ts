@@ -261,6 +261,29 @@ export function resolveCurriculumDept(department?: string | null): CurriculumDep
   return (department ?? '').trim().toUpperCase() === 'CSE(CS)' ? 'CSE(CS)' : 'CSE';
 }
 
+/**
+ * Returns the department when its official curriculum sheet is loaded for strict intersection
+ * with the 204-course SBC/FC list ('CSE' => 63 courses, 'CSE(CS)' => 99 courses), or null otherwise.
+ */
+export function getRestrictedDeptList(department?: string | null): CurriculumDept | null {
+  const normalized = (department ?? '').trim().toUpperCase();
+  if (normalized === 'CSE') return 'CSE';
+  if (normalized === 'CSE(CS)') return 'CSE(CS)';
+  return null;
+}
+
+export function isCourseEligibleForDept(
+  course: Course,
+  department?: string | null,
+): boolean {
+  const restrictedDept = getRestrictedDeptList(department);
+  if (!restrictedDept) return true;
+  if (restrictedDept === 'CSE') {
+    return course.creditSource === 'CSE' || course.creditSource === 'BOTH';
+  }
+  return course.creditSource === 'CSE(CS)' || course.creditSource === 'BOTH';
+}
+
 export function getCourseCategoryForDept(
   course: Course,
   dept: CurriculumDept = 'CSE',

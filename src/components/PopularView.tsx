@@ -2,8 +2,6 @@ import { useMemo, useState } from 'react';
 import { Check, Plus, Loader2, Users } from 'lucide-react';
 import type { Course, CourseStat, CurriculumDept, Enrollment } from '../types/course';
 import {
-  COURSES,
-  COURSE_MAP,
   CATEGORY_TEXT_COLORS,
   formatCategory,
   getCourseCategoryForDept,
@@ -12,6 +10,7 @@ import { TRACK_TEXT_COLORS } from '../data/sbcFc';
 
 interface PopularViewProps {
   curriculumDept: CurriculumDept;
+  availableCourses: Course[];
   statsMap: Record<string, CourseStat>;
   userEnrollments: Record<string, Enrollment>;
   mutatingCodes: Set<string>;
@@ -22,6 +21,7 @@ interface PopularViewProps {
 
 export function PopularView({
   curriculumDept,
+  availableCourses,
   statsMap,
   userEnrollments,
   mutatingCodes,
@@ -31,8 +31,13 @@ export function PopularView({
 }: PopularViewProps) {
   const [onlyActive, setOnlyActive] = useState(true);
 
+  const availableCodeSet = useMemo(
+    () => new Set(availableCourses.map((c) => c.code)),
+    [availableCourses],
+  );
+
   const ranked = useMemo(() => {
-    const withCounts = COURSES.map((course) => ({
+    const withCounts = availableCourses.map((course) => ({
       course,
       count: statsMap[course.code]?.enrolledCount ?? 0,
     }));
@@ -45,7 +50,7 @@ export function PopularView({
       if (b.count !== a.count) return b.count - a.count;
       return a.course.code.localeCompare(b.course.code);
     });
-  }, [statsMap, onlyActive]);
+  }, [availableCourses, statsMap, onlyActive]);
 
   const maxCount = useMemo(
     () => ranked.reduce((max, entry) => Math.max(max, entry.count), 0),
@@ -55,17 +60,17 @@ export function PopularView({
   const totalSeatsFilled = useMemo(
     () =>
       Object.values(statsMap)
-        .filter((s) => COURSE_MAP.has(s.courseCode))
+        .filter((s) => availableCodeSet.has(s.courseCode))
         .reduce((sum, s) => sum + s.enrolledCount, 0),
-    [statsMap],
+    [statsMap, availableCodeSet],
   );
 
   const activeCoursesCount = useMemo(
     () =>
       Object.values(statsMap).filter(
-        (s) => COURSE_MAP.has(s.courseCode) && s.enrolledCount > 0,
+        (s) => availableCodeSet.has(s.courseCode) && s.enrolledCount > 0,
       ).length,
-    [statsMap],
+    [statsMap, availableCodeSet],
   );
 
   return (
@@ -108,7 +113,7 @@ export function PopularView({
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            All Courses ({COURSES.length})
+            All Courses ({availableCourses.length})
           </button>
         </div>
       </div>
@@ -140,7 +145,7 @@ export function PopularView({
               onClick={() => setOnlyActive(false)}
               className="mt-5 min-h-[40px] px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
-              Show All {COURSES.length} Courses
+              Show All {availableCourses.length} Courses
             </button>
           </div>
         ) : (

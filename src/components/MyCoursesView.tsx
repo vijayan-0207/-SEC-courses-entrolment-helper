@@ -27,6 +27,8 @@ import {
   CATEGORY_TEXT_COLORS,
   formatCategory,
   getCourseCategoryForDept,
+  getRestrictedDeptList,
+  isCourseEligibleForDept,
 } from '../data/courses';
 import {
   saveStudentProfile,
@@ -397,13 +399,21 @@ export function MyCoursesView({
                         </td>
                         <td className="py-3 px-4">
                           {catalogCourse ? (
-                            <button
-                              type="button"
-                              onClick={() => onSelectCourse(catalogCourse)}
-                              className="text-left font-medium text-slate-900 dark:text-white hover:text-blue-700 dark:hover:text-blue-400 transition-colors cursor-pointer"
-                            >
-                              {item.courseName}
-                            </button>
+                            <div>
+                              <button
+                                type="button"
+                                onClick={() => onSelectCourse(catalogCourse)}
+                                className="text-left font-medium text-slate-900 dark:text-white hover:text-blue-700 dark:hover:text-blue-400 transition-colors cursor-pointer"
+                              >
+                                {item.courseName}
+                              </button>
+                              {getRestrictedDeptList(studentProfile?.department) &&
+                                !isCourseEligibleForDept(catalogCourse, studentProfile?.department) && (
+                                  <p className="text-xs text-amber-700 dark:text-amber-400 font-medium mt-0.5">
+                                    Not in {studentProfile?.department} curriculum list
+                                  </p>
+                                )}
+                            </div>
                           ) : (
                             <div>
                               <span className="font-medium text-slate-700 dark:text-slate-300 line-through">

@@ -18,13 +18,13 @@ import {
   Lock,
 } from 'lucide-react';
 import {
-  ALL_CATEGORIES,
-  ALL_CREDIT_OPTIONS,
   COURSES,
   COURSE_MAP,
   CATEGORY_TEXT_COLORS,
   formatCategory,
   getCourseCategoryForDept,
+  getRestrictedDeptList,
+  isCourseEligibleForDept,
   parseRequisiteCodes,
   resolveCurriculumDept,
 } from './data/courses';
@@ -253,6 +253,37 @@ export default function App() {
   const activeName = studentProfile?.studentName || guestAllocation?.name || '';
   const hasBatch = Boolean(activeBatch);
   const curriculumDept: CurriculumDept = resolveCurriculumDept(activeDept);
+  const restrictedDept = getRestrictedDeptList(activeDept);
+
+  const deptCourses = useMemo(
+    () => COURSES.filter((course) => isCourseEligibleForDept(course, activeDept)),
+    [activeDept],
+  );
+
+  const deptCodeSet = useMemo(
+    () => new Set(deptCourses.map((c) => c.code)),
+    [deptCourses],
+  );
+
+  const deptCategories = useMemo(
+    () =>
+      Array.from(
+        new Set(deptCourses.map((c) => getCourseCategoryForDept(c, curriculumDept))),
+      ).sort(),
+    [deptCourses, curriculumDept],
+  );
+
+  const deptCreditOptions = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          deptCourses
+            .filter((c) => c.creditsKnown !== false)
+            .map((c) => c.credits),
+        ),
+      ).sort((a, b) => a - b),
+    [deptCourses],
+  );
 
   const activeWinInfo = useMemo(
     () =>
@@ -434,17 +465,17 @@ export default function App() {
   const totalCatalogEnrollments = useMemo(
     () =>
       Object.values(statsMap)
-        .filter((item) => COURSE_MAP.has(item.courseCode))
+        .filter((item) => deptCodeSet.has(item.courseCode))
         .reduce((sum, item) => sum + item.enrolledCount, 0),
-    [statsMap],
+    [statsMap, deptCodeSet],
   );
 
   const maxEnrolledInCatalog = useMemo(
     () =>
       Object.values(statsMap)
-        .filter((item) => COURSE_MAP.has(item.courseCode))
+        .filter((item) => deptCodeSet.has(item.courseCode))
         .reduce((max, item) => Math.max(max, item.enrolledCount), 0),
-    [statsMap],
+    [statsMap, deptCodeSet],
   );
 
   const hasActiveFilters =
@@ -466,7 +497,7 @@ export default function App() {
 
   const filteredCourses = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const list = COURSES.filter((course) => {
+    const list = deptCourses.filter((course) => {
       if (q) {
         const matchCode = course.code.toLowerCase().includes(q);
         const matchName = course.name.toLowerCase().includes(q);
@@ -541,6 +572,7 @@ export default function App() {
       return 0;
     });
   }, [
+    deptCourses,
     searchQuery,
     trackFilter,
     categoryFilter,
@@ -773,10 +805,12 @@ export default function App() {
                 Catalog Courses
               </p>
               <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white">
-                {COURSES.length}
+                {deptCourses.length}
               </p>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                Across {ALL_CATEGORIES.length} categories
+                {restrictedDept
+                  ? `${restrictedDept} ∩ 204 SBC/FC list`
+                  : `Across ${deptCategories.length} categories`}
               </p>
             </div>
             <div className="px-5 py-4">
@@ -990,6 +1024,7 @@ export default function App() {
         ) : activeTab === 'popular' ? (
           <PopularView
             curriculumDept={curriculumDept}
+            availableCourses={deptCourses}
             statsMap={statsMap}
             userEnrollments={userEnrollments}
             mutatingCodes={mutatingCodes}
@@ -1033,7 +1068,7 @@ export default function App() {
                     aria-label="Filter by SBC or FC type"
                     className="w-full h-10 px-3 text-sm rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-600 cursor-pointer"
                   >
-                    <option value="ALL">All Types ({COURSES.length})</option>
+                    <option value="ALL">All Types ({deptCourses.length})</option>
                     <option value="SBC">SBC Only</option>
                     <option value="FC">FC Only</option>
                   </select>
@@ -1047,7 +1082,7 @@ export default function App() {
                     className="w-full h-10 px-3 text-sm rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-600 cursor-pointer"
                   >
                     <option value="ALL">All Categories</option>
-                    {ALL_CATEGORIES.map((cat) => (
+                    {deptCategories.map((cat) => (
                       <option key={cat} value={cat}>
                         {formatCategory(cat)}
                       </option>
@@ -1063,7 +1098,7 @@ export default function App() {
                     className="w-full h-10 px-3 text-sm rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-600 cursor-pointer"
                   >
                     <option value="ALL">All Credits</option>
-                    {ALL_CREDIT_OPTIONS.map((credit) => (
+                    {deptCreditOptions.map((credit) => (
                       <option key={credit} value={String(credit)}>
                         {credit} {credit === 1 ? 'Credit' : 'Credits'}
                       </option>
@@ -1101,20 +1136,24 @@ export default function App() {
 
               <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="text-slate-600 dark:text-slate-400">
-                  {activeDept ? (
+                  {restrictedDept ? (
                     <>
-                      Curriculum auto-selected:{' '}
+                      Showing{' '}
                       <span className="font-semibold text-slate-900 dark:text-white">
-                        {curriculumDept}
+                        {deptCourses.length} courses
                       </span>{' '}
-                      (from Register No.)
+                      ({restrictedDept} curriculum ∩ 204 SBC/FC list) · Auto-selected from Register No.
+                    </>
+                  ) : activeDept ? (
+                    <>
+                      Showing all {deptCourses.length} SBC/FC courses ({activeDept} curriculum sheet not uploaded yet)
                     </>
                   ) : (
-                    'Curriculum categories are automatically selected from your Register No.'
+                    'Enter your Register No. to auto-load your department’s course list & categories.'
                   )}
                 </span>
                 <span className="text-slate-500 dark:text-slate-400">
-                  102 of 204 courses have verified credits (CSE &amp; CSE(CS) sheets)
+                  CSE: 63 courses · CSE(CS): 99 courses
                 </span>
               </div>
             </section>
@@ -1352,7 +1391,7 @@ export default function App() {
                   <span className="font-mono tabular-nums font-medium text-slate-700 dark:text-slate-200">
                     {filteredCourses.length}
                   </span>{' '}
-                  of {COURSES.length} courses
+                  of {deptCourses.length} courses
                 </span>
                 <span>Click any course title for requisites and details</span>
               </div>
