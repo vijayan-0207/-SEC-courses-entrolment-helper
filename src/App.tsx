@@ -15,6 +15,7 @@ import {
   IdCard,
   Bell,
   AlertTriangle,
+  Lock,
 } from 'lucide-react';
 import {
   ALL_CATEGORIES,
@@ -23,7 +24,9 @@ import {
   COURSE_MAP,
   CATEGORY_TEXT_COLORS,
   formatCategory,
+  getCourseCategoryForDept,
   parseRequisiteCodes,
+  resolveCurriculumDept,
 } from './data/courses';
 import { useFirebaseAuth } from './context/FirebaseContext';
 import {
@@ -41,6 +44,7 @@ import { TRACK_TEXT_COLORS } from './data/sbcFc';
 import type {
   Course,
   CourseStat,
+  CurriculumDept,
   Enrollment,
   EnrollmentFilter,
   SortDir,
@@ -57,6 +61,8 @@ import { RegisterNumberModal } from './components/RegisterNumberModal';
 import { EnrollmentNotificationBar } from './components/EnrollmentNotificationBar';
 import { ReminderModal } from './components/ReminderModal';
 import { LoadingScreen } from './components/LoadingScreen';
+import { AdminStudentLookupModal } from './components/AdminStudentLookupModal';
+import { isAdminUser } from './lib/admin';
 import {
   formatCountdown,
   getBrowserNotificationPermission,
@@ -137,8 +143,9 @@ export default function App() {
   }, []);
   const showLoadingScreen = !authReady || !minSplashDone;
 
-  // Drawer & Toast
+  // Drawer, Admin Lookup & Toast
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
+  const [adminLookupOpen, setAdminLookupOpen] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
 
   const showToast = useCallback((message: string, tone: ToastState['tone'] = 'success') => {
@@ -245,6 +252,7 @@ export default function App() {
   const activeRegn = studentProfile?.rollNumber || guestAllocation?.regnNo || '';
   const activeName = studentProfile?.studentName || guestAllocation?.name || '';
   const hasBatch = Boolean(activeBatch);
+  const curriculumDept: CurriculumDept = resolveCurriculumDept(activeDept);
 
   const activeWinInfo = useMemo(
     () =>
@@ -414,7 +422,12 @@ export default function App() {
   }, [removedNoticeSignature, removedEnrollments, showToast]);
 
   const myTotalCredits = useMemo(
-    () => activeEnrollments.reduce((sum, item) => sum + item.credits, 0),
+    () =>
+      activeEnrollments.reduce((sum, item) => {
+        const course = COURSE_MAP.get(item.courseCode);
+        if (!course || course.creditsKnown === false) return sum;
+        return sum + course.credits;
+      }, 0),
     [activeEnrollments],
   );
 
@@ -473,7 +486,7 @@ export default function App() {
       if (trackFilter === 'SBC_OR_FC' && !course.track) {
         return false;
       }
-      if (categoryFilter !== 'ALL' && course.category !== categoryFilter) {
+      if (categoryFilter !== 'ALL' && getCourseCategoryForDept(course, curriculumDept) !== categoryFilter) {
         return false;
       }
       if (creditsFilter !== 'ALL') {
@@ -514,6 +527,13 @@ export default function App() {
         }
         return a.code.localeCompare(b.code);
       }
+      if (sortKey === 'category') {
+        const cA = getCourseCategoryForDept(a, curriculumDept).toLowerCase();
+        const cB = getCourseCategoryForDept(b, curriculumDept).toLowerCase();
+        if (cA < cB) return sortDir === 'asc' ? -1 : 1;
+        if (cA > cB) return sortDir === 'asc' ? 1 : -1;
+        return a.code.localeCompare(b.code);
+      }
       const valA = a[sortKey].toLowerCase();
       const valB = b[sortKey].toLowerCase();
       if (valA < valB) return sortDir === 'asc' ? -1 : 1;
@@ -526,6 +546,7 @@ export default function App() {
     categoryFilter,
     creditsFilter,
     enrollmentFilter,
+    curriculumDept,
     sortKey,
     sortDir,
     userEnrollments,
@@ -714,8 +735,17 @@ export default function App() {
                 College Course Enrollment
               </h1>
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                Select courses from the catalog to enroll and see live student counts across every subject.
+                Select courses from the catalog to shortlist and see live student counts across every subject.
               </p>
+              <div
+                role="note"
+                className="mt-3 inline-flex items-start sm:items-center gap-2 px-3.5 py-2 rounded-lg border border-amber-300 dark:border-amber-800/80 bg-amber-50 dark:bg-amber-950/40 text-xs sm:text-sm font-medium text-amber-900 dark:text-amber-200"
+              >
+                <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5 sm:mt-0" />
+                <span>
+                  Enrolling on this website will <strong>not</strong> make any official changes — it is strictly for reference and filtering only. Please enroll officially on MyCamu.
+                </span>
+              </div>
             </div>
             <button
               type="button"
@@ -868,6 +898,16 @@ export default function App() {
                 <Bell className="w-3.5 h-3.5" />
                 {reminderPrefs.enabled ? `Remind ${reminderPrefs.leadMinutes}m before` : 'Reminder Off'}
               </button>
+              {isAdminUser(user) && (
+                <button
+                  type="button"
+                  onClick={() => setAdminLookupOpen(true)}
+                  className="min-h-[36px] px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white text-xs font-semibold text-white dark:text-slate-900 inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Lock className="w-3.5 h-3.5" />
+                  Student Lookup
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setRegnModalOpen(true)}
@@ -927,6 +967,7 @@ export default function App() {
         {activeTab === 'enrolled' ? (
           <MyCoursesView
             user={user}
+            curriculumDept={curriculumDept}
             enrollments={enrolledList}
             statsMap={statsMap}
             mutatingCodes={mutatingCodes}
@@ -948,6 +989,7 @@ export default function App() {
           />
         ) : activeTab === 'popular' ? (
           <PopularView
+            curriculumDept={curriculumDept}
             statsMap={statsMap}
             userEnrollments={userEnrollments}
             mutatingCodes={mutatingCodes}
@@ -1055,6 +1097,25 @@ export default function App() {
                     <span className="md:hidden lg:inline">Reset</span>
                   </button>
                 </div>
+              </div>
+
+              <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="text-slate-600 dark:text-slate-400">
+                  {activeDept ? (
+                    <>
+                      Curriculum auto-selected:{' '}
+                      <span className="font-semibold text-slate-900 dark:text-white">
+                        {curriculumDept}
+                      </span>{' '}
+                      (from Register No.)
+                    </>
+                  ) : (
+                    'Curriculum categories are automatically selected from your Register No.'
+                  )}
+                </span>
+                <span className="text-slate-500 dark:text-slate-400">
+                  102 of 204 courses have verified credits (CSE &amp; CSE(CS) sheets)
+                </span>
               </div>
             </section>
 
@@ -1172,8 +1233,14 @@ export default function App() {
                             )}
                           </td>
                           <td className="py-3 px-4 whitespace-nowrap text-xs font-medium">
-                            <span className={CATEGORY_TEXT_COLORS[course.category]}>
-                              {course.creditsKnown === false ? '—' : formatCategory(course.category)}
+                            <span
+                              className={
+                                CATEGORY_TEXT_COLORS[getCourseCategoryForDept(course, curriculumDept)]
+                              }
+                            >
+                              {course.creditsKnown === false
+                                ? '—'
+                                : formatCategory(getCourseCategoryForDept(course, curriculumDept))}
                             </span>
                           </td>
                           <td className="py-3 px-4 text-right font-mono tabular-nums font-medium text-slate-800 dark:text-slate-200 whitespace-nowrap">
@@ -1343,8 +1410,14 @@ export default function App() {
                       >
                         {course.name}
                       </button>
-                      <p className={`mt-1 text-xs font-medium ${CATEGORY_TEXT_COLORS[course.category]}`}>
-                        {course.creditsKnown === false ? 'Term-1 SBC / FC List' : formatCategory(course.category)}
+                      <p
+                        className={`mt-1 text-xs font-medium ${
+                          CATEGORY_TEXT_COLORS[getCourseCategoryForDept(course, curriculumDept)]
+                        }`}
+                      >
+                        {course.creditsKnown === false
+                          ? 'Term-1 SBC / FC List'
+                          : formatCategory(getCourseCategoryForDept(course, curriculumDept))}
                       </p>
                       <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
                         <span className="text-xs text-slate-600 dark:text-slate-400">
@@ -1408,15 +1481,17 @@ export default function App() {
               )
             </span>
           </div>
-          <span>Live counts reflect verified student enrollments only.</span>
+          <span>For reference and filtering only — enroll officially on MyCamu.</span>
         </div>
       </footer>
 
       <CourseDrawer
         course={selectedCourse}
+        curriculumDept={curriculumDept}
         enrolledCount={selectedCourse ? (statsMap[selectedCourse.code]?.enrolledCount ?? 0) : 0}
         isEnrolled={selectedCourse ? Boolean(userEnrollments[selectedCourse.code]) : false}
         isMutating={selectedCourse ? mutatingCodes.has(selectedCourse.code) : false}
+        isAdmin={isAdminUser(user)}
         maxEnrolledInCatalog={maxEnrolledInCatalog}
         onClose={() => setSelectedCourse(null)}
         onToggleEnroll={(course) => {
@@ -1460,6 +1535,14 @@ export default function App() {
         onSavePrefs={handleSaveReminderPrefs}
         onSendTest={handleSendTestNotification}
       />
+
+      {isAdminUser(user) && (
+        <AdminStudentLookupModal
+          open={adminLookupOpen}
+          onClose={() => setAdminLookupOpen(false)}
+          onSelectCourse={(course) => setSelectedCourse(course)}
+        />
+      )}
 
       {/* Non-blocking status toast */}
       {toast && (

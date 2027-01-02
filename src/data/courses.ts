@@ -1,8 +1,17 @@
-import type { Course, CourseCategory } from '../types/course';
+import type {
+  Course,
+  CourseCategory,
+  CreditSource,
+  CurriculumDept,
+} from '../types/course';
 import { SBC_FC_ENTRIES } from './sbcFc';
 
 /**
- * Base college course catalog extracted from the attached HTML catalog file (133 courses with credits & requisites).
+ * Base college course catalog with verified credits, categories & requisites
+ * sourced from two official department curriculum sheets:
+ *   1. CSE curriculum HTML (previously uploaded)
+ *   2. CSE(CS) curriculum sheet (Cyber Security)
+ * Only courses present in the official 204-course SBC/FC list are exposed in COURSES.
  */
 const BASE_COURSES: Course[] = [
   { code: '19EN108', name: 'Fundamentals of Professional Communication', category: 'OPEN ELECTIVE', credits: 1, req: '-' },
@@ -138,22 +147,103 @@ const BASE_COURSES: Course[] = [
   { code: '19AG856', name: 'Process Engineering of Fruits and Vegetables', category: 'OPEN ELECTIVE', credits: 3, req: '-' },
   { code: '19AG855', name: 'Urban Agriculture', category: 'OPEN ELECTIVE', credits: 3, req: '-' },
   { code: '19AG854', name: 'Principles of Agricultural Engineering', category: 'OPEN ELECTIVE', credits: 2, req: '-' },
+  // Added from CSE(CS) curriculum sheet (39 newly matched SBC/FC courses)
+  { code: '19AI303', name: 'Engineering Mechanics and Product Development', category: 'ENGINEERING SCIENCES', credits: 3, req: '-' },
+  { code: '19AI403', name: 'Introduction to Data Science', category: 'PROFESSIONAL ELECTIVE', credits: 3, req: '-' },
+  { code: '19AI406', name: 'Digital Image Processing Techniques', category: 'PROFESSIONAL ELECTIVE', credits: 3, req: '-' },
+  { code: '19AI407', name: 'Parallel Computing Architecture', category: 'PROFESSIONAL ELECTIVE', credits: 4, req: '-' },
+  { code: '19AI409', name: 'Applied Artificial Intelligence', category: 'PROFESSIONAL ELECTIVE', credits: 3, req: 'h: 19AI405, CS3405' },
+  { code: '19AI411', name: 'Neural Networks', category: 'PROFESSIONAL ELECTIVE', credits: 3, req: '-' },
+  { code: '19AI412', name: 'Web Data Mining', category: 'PROFESSIONAL ELECTIVE', credits: 4, req: '-' },
+  { code: '19AI413', name: 'Deep Learning and its Applications', category: 'PROFESSIONAL ELECTIVE', credits: 3, req: '-' },
+  { code: '19AI505', name: 'Reinforcement Learning', category: 'PROFESSIONAL ELECTIVE', credits: 3, req: '-' },
+  { code: '19AI509', name: 'Concepts of Virtual and Augmented Reality', category: 'PROFESSIONAL ELECTIVE', credits: 3, req: '-' },
+  { code: '19AI513', name: 'Game Programming', category: 'PROFESSIONAL ELECTIVE', credits: 4, req: '-' },
+  { code: '19AI516', name: 'Big Data Mining and Analysis', category: 'PROFESSIONAL ELECTIVE', credits: 3, req: 'h: 19AI408, CS3408, 19AI414, CS3414' },
+  { code: '19AI517', name: 'Business Analytics', category: 'PROFESSIONAL ELECTIVE', credits: 3, req: '-' },
+  { code: '19AI533', name: 'Introduction to Robotics', category: 'PROFESSIONAL ELECTIVE', credits: 3, req: '-' },
+  { code: '19AI534', name: 'Kinematics and Dynamics of Robots', category: 'PROFESSIONAL ELECTIVE', credits: 3, req: '-' },
+  { code: '19AI539', name: 'Mobile User Interface Development', category: 'PROFESSIONAL ELECTIVE', credits: 3, req: '-' },
+  { code: '19AI540', name: 'Programming Mobile Devices', category: 'PROFESSIONAL ELECTIVE', credits: 3, req: '-' },
+  { code: '19AI547', name: 'Blockchain for Business', category: 'PROFESSIONAL CORE', credits: 3, req: '-' },
+  { code: '19AI550', name: 'Artificial Intelligence for Games', category: 'PROFESSIONAL ELECTIVE', credits: 3, req: '-' },
+  { code: '19AM509', name: 'Industrial Internet of Things', category: 'PROFESSIONAL ELECTIVE', credits: 3, req: '-' },
+  { code: '19CS416', name: 'Cloud Security', category: 'PROFESSIONAL CORE', credits: 3, req: '-' },
+  { code: '19CS417', name: 'Ethical Hacking Techniques', category: 'PROFESSIONAL CORE', credits: 3, req: '-' },
+  { code: '19CS418', name: 'Cyber Law and Compliance', category: 'PROFESSIONAL CORE', credits: 3, req: '-' },
+  { code: '19CS419', name: 'Digital Forensics and Digital Investigations', category: 'PROFESSIONAL CORE', credits: 3, req: '-' },
+  { code: '19CS420', name: 'Prototyping of IoT Systems', category: 'PROFESSIONAL ELECTIVE', credits: 3, req: '-' },
+  { code: '19CS421', name: 'Edge Computing', category: 'PROFESSIONAL ELECTIVE', credits: 3, req: '-' },
+  { code: '19CS529', name: 'Quantum Computing', category: 'PROFESSIONAL ELECTIVE', credits: 3, req: '-' },
+  { code: '19CS545', name: 'Open Source Operating System', category: 'PROFESSIONAL ELECTIVE', credits: 3, req: '-' },
+  { code: '19CS547', name: 'Fundamentals of Cryptocurrency', category: 'PROFESSIONAL ELECTIVE', credits: 3, req: '-' },
+  { code: '19CS570', name: 'Entrepreneurship and Small Business Development', category: 'PROFESSIONAL ELECTIVE', credits: 3, req: '-' },
+  { code: '19CS579', name: 'Generative AI Application Development', category: 'PROFESSIONAL ELECTIVE', credits: 3, req: '-' },
+  { code: '19CS581', name: 'Network Infrastructure and Protocols', category: 'PROFESSIONAL ELECTIVE', credits: 3, req: '-' },
+  { code: '19CS582', name: 'Enterprise Networking and Network Security', category: 'PROFESSIONAL ELECTIVE', credits: 3, req: 'h: 19CS581, CS1581' },
+  { code: '19CS583', name: 'Network Switching, Routing and Wireless Technologies', category: 'PROFESSIONAL ELECTIVE', credits: 3, req: 'h: 19CS581, CS1581' },
+  { code: '19CY601', name: 'Food Nutrition and Health Technology', category: 'OPEN ELECTIVE', credits: 2, req: '-' },
+  { code: '19EC601', name: 'Electronic Packaging', category: 'OPEN ELECTIVE', credits: 3, req: '-' },
+  { code: '19EC602', name: 'Introduction to Micro Electro Mechanical Systems', category: 'OPEN ELECTIVE', credits: 3, req: '-' },
+  { code: '19EC603', name: 'Fuzzy Logic Systems and ANN', category: 'OPEN ELECTIVE', credits: 3, req: '-' },
+  { code: '19EC604', name: 'Consumer Electronics', category: 'OPEN ELECTIVE', credits: 3, req: '-' },
 ];
+
+const CSE_ONLY_SBC_FC = new Set(['19CS409', '19MA201', '19MA206']);
+
+const CSE_CS_ONLY_SBC_FC = new Set([
+  '19AI303', '19AI403', '19AI406', '19AI407', '19AI409', '19AI411', '19AI412', '19AI413',
+  '19AI505', '19AI509', '19AI513', '19AI516', '19AI517', '19AI533', '19AI534', '19AI539',
+  '19AI540', '19AI547', '19AI550', '19AM509', '19CS416', '19CS417', '19CS418', '19CS419',
+  '19CS420', '19CS421', '19CS529', '19CS545', '19CS547', '19CS570', '19CS579', '19CS581',
+  '19CS582', '19CS583', '19CY601', '19EC601', '19EC602', '19EC603', '19EC604',
+]);
+
+/**
+ * Exact category differences between the CSE HTML curriculum and the CSE(CS) curriculum sheet.
+ * Credit weights are 100% identical across all overlapping courses.
+ */
+const CSE_CS_CATEGORY_OVERRIDES: Record<string, CourseCategory> = {
+  '19AI307': 'ENGINEERING SCIENCES',
+  '19AI410': 'PROFESSIONAL ELECTIVE',
+  '19AI545': 'PROFESSIONAL ELECTIVE',
+  '19AI553': 'PROFESSIONAL ELECTIVE',
+  '19AM508': 'PROFESSIONAL ELECTIVE',
+  '19CS305': 'PROFESSIONAL ELECTIVE',
+  '19MA211': 'BASIC SCIENCES',
+  '19MA220': 'BASIC SCIENCES',
+};
 
 const BASE_COURSE_MAP = new Map(BASE_COURSES.map((c) => [c.code, c]));
 
 /**
  * Available catalog strictly restricted to the official 204-course SBC/FC list.
- * Courses present in the original catalog HTML retain their exact credits, category, and requisites.
+ * Courses present in CSE or CSE(CS) curricula retain their exact credits, requisites,
+ * source sheet attribution, and department-specific categories.
  */
 export const COURSES: Course[] = SBC_FC_ENTRIES.map((entry) => {
   const base = BASE_COURSE_MAP.get(entry.code);
   if (base) {
+    let creditSource: CreditSource = 'BOTH';
+    if (CSE_ONLY_SBC_FC.has(entry.code)) creditSource = 'CSE';
+    else if (CSE_CS_ONLY_SBC_FC.has(entry.code)) creditSource = 'CSE(CS)';
+
+    const csOverride = CSE_CS_CATEGORY_OVERRIDES[entry.code];
+    const deptCategory: Partial<Record<CurriculumDept, CourseCategory>> = csOverride
+      ? { CSE: base.category, 'CSE(CS)': csOverride }
+      : creditSource === 'CSE'
+      ? { CSE: base.category }
+      : creditSource === 'CSE(CS)'
+      ? { 'CSE(CS)': base.category }
+      : { CSE: base.category, 'CSE(CS)': base.category };
+
     return {
       ...base,
       name: base.name,
       track: entry.track,
       creditsKnown: true,
+      creditSource,
+      deptCategory,
     };
   }
   return {
@@ -166,6 +256,24 @@ export const COURSES: Course[] = SBC_FC_ENTRIES.map((entry) => {
     creditsKnown: false,
   };
 });
+
+export function resolveCurriculumDept(department?: string | null): CurriculumDept {
+  return (department ?? '').trim().toUpperCase() === 'CSE(CS)' ? 'CSE(CS)' : 'CSE';
+}
+
+export function getCourseCategoryForDept(
+  course: Course,
+  dept: CurriculumDept = 'CSE',
+): CourseCategory {
+  return course.deptCategory?.[dept] ?? course.category;
+}
+
+export function formatCreditSource(source?: CreditSource): string {
+  if (source === 'CSE') return 'CSE curriculum';
+  if (source === 'CSE(CS)') return 'CSE(CS) curriculum';
+  if (source === 'BOTH') return 'CSE & CSE(CS) curricula';
+  return 'Not listed in CSE or CSE(CS) sheet';
+}
 
 export const COURSE_MAP: Map<string, Course> = new Map(
   COURSES.map((course) => [course.code, course]),

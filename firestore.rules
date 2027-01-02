@@ -16,6 +16,11 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
+    function isAdmin() {
+      return isVerifiedUser() &&
+        request.auth.token.email == 'vijayan02072009@gmail.com';
+    }
+
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
@@ -153,17 +158,20 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // --- /enrollments/{enrollmentId}: Strictly private per-student records ---
+    // --- /enrollments/{enrollmentId}: Private per-student records; admin read-only ---
     match /enrollments/{enrollmentId} {
       allow get: if isVerifiedUser() &&
         isValidId(enrollmentId) &&
         (
+          isAdmin() ||
           (resource != null && resource.data.userId == request.auth.uid) ||
           (resource == null && enrollmentId.matches('^' + request.auth.uid + '_[A-Za-z0-9\\-]+$'))
         );
 
-      allow list: if isSignedIn() &&
-        resource.data.userId == request.auth.uid;
+      allow list: if isSignedIn() && (
+        resource.data.userId == request.auth.uid ||
+        isAdmin()
+      );
 
       allow create: if isVerifiedUser() &&
         isValidId(enrollmentId) &&
@@ -179,13 +187,13 @@ service cloud.firestore {
         isAtomicEnrollmentDelete(existing().courseCode);
     }
 
-    // --- /studentProfiles/{userId}: Strictly private academic details ---
+    // --- /studentProfiles/{userId}: Private academic details; admin read-only ---
     match /studentProfiles/{userId} {
       allow get: if isVerifiedUser() &&
         isValidId(userId) &&
-        userId == request.auth.uid;
+        (userId == request.auth.uid || isAdmin());
 
-      allow list: if false;
+      allow list: if isAdmin();
 
       allow create: if isVerifiedUser() &&
         isValidId(userId) &&

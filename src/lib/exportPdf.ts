@@ -1,7 +1,13 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import type { CourseCategory, CourseStat, Enrollment, StudentProfile } from '../types/course';
-import { COURSE_MAP, formatCategory } from '../data/courses';
+import type {
+  CourseCategory,
+  CourseStat,
+  CurriculumDept,
+  Enrollment,
+  StudentProfile,
+} from '../types/course';
+import { COURSE_MAP, formatCategory, getCourseCategoryForDept } from '../data/courses';
 import { SBC_FC_MAP } from '../data/sbcFc';
 import { getEnrollmentWindowInfo } from './studentLookup';
 
@@ -9,6 +15,7 @@ interface ExportPdfParams {
   enrollments: Enrollment[];
   statsMap: Record<string, CourseStat>;
   studentProfile: StudentProfile | null;
+  curriculumDept?: CurriculumDept;
   fallbackDisplayName?: string;
 }
 
@@ -33,6 +40,7 @@ export function exportEnrolledCoursesPdf({
   enrollments,
   statsMap,
   studentProfile,
+  curriculumDept = 'CSE',
   fallbackDisplayName,
 }: ExportPdfParams): void {
   const doc = new jsPDF({
@@ -139,7 +147,11 @@ export function exportEnrolledCoursesPdf({
 
   // Summary strip before table
   const sorted = [...enrollments].sort((a, b) => a.courseCode.localeCompare(b.courseCode));
-  const totalCredits = sorted.reduce((sum, c) => sum + c.credits, 0);
+  const totalCredits = sorted.reduce((sum, c) => {
+    const course = COURSE_MAP.get(c.courseCode);
+    if (!course || course.creditsKnown === false) return sum;
+    return sum + course.credits;
+  }, 0);
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
@@ -166,13 +178,19 @@ export function exportEnrolledCoursesPdf({
       ? `${toPdfSafeText(item.courseName)} (Removed)`
       : toPdfSafeText(item.courseName);
     const creditLabel =
-      isRemoved || catalogCourse?.creditsKnown === false ? '—' : String(item.credits);
+      isRemoved || catalogCourse?.creditsKnown === false ? '—' : String(catalogCourse.credits);
     return [
       String(idx + 1),
       toPdfSafeText(item.courseCode),
       title,
       track,
-      isRemoved ? '—' : toPdfSafeText(formatCategory(item.category as CourseCategory)),
+      isRemoved || catalogCourse.creditsKnown === false
+        ? '—'
+        : toPdfSafeText(
+            formatCategory(
+              getCourseCategoryForDept(catalogCourse, curriculumDept) as CourseCategory,
+            ),
+          ),
       creditLabel,
       String(statsMap[item.courseCode]?.enrolledCount ?? 0),
     ];
@@ -225,7 +243,7 @@ export function exportEnrolledCoursesPdf({
       doc.setFontSize(8);
       doc.setTextColor(...slate600);
       doc.text(
-        'CourseDesk · Powered by Craft Hub (crafthub.ai.studio)',
+        'CourseDesk · Powered by Craft Hub (crafthub.ai.studio) · For reference and filtering only',
         marginX,
         pageHeight - 22,
       );

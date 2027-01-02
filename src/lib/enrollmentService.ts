@@ -2,6 +2,7 @@ import {
   collection,
   doc,
   getDoc,
+  getDocs,
   limit,
   onSnapshot,
   query,
@@ -11,7 +12,14 @@ import {
   where,
   type Unsubscribe,
 } from 'firebase/firestore';
-import type { Course, CourseStat, Enrollment, StudentProfile } from '../types/course';
+import type {
+  AdminStudentLookupResult,
+  Course,
+  CourseStat,
+  EnrolledStudentRecord,
+  Enrollment,
+  StudentProfile,
+} from '../types/course';
 import { db, handleFirestoreError, OperationType } from './firebase';
 
 // Validation constants synchronized verbatim with firebase-blueprint.json
@@ -304,5 +312,215 @@ export async function saveStudentProfile(
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `${STUDENT_PROFILES_COLLECTION}/${userId}`);
+  }
+}
+
+const adminProfileCache = new Map<string, StudentProfile | null>();
+
+async function fetchProfileCached(
+  userId: string,
+  forceRefresh: boolean,
+): Promise<StudentProfile | null> {
+  if (!forceRefresh && adminProfileCache.has(userId)) {
+    return adminProfileCache.get(userId) ?? null;
+  }
+  const profileRef = doc(db, STUDENT_PROFILES_COLLECTION, userId);
+  try {
+    const snap = await getDoc(profileRef);
+    if (!snap.exists()) {
+      adminProfileCache.set(userId, null);
+      return null;
+    }
+    const data = snap.data();
+    const profile: StudentProfile = {
+      userId: String(data.userId ?? userId),
+      rollNumber: String(data.rollNumber ?? ''),
+      studentName: String(data.studentName ?? ''),
+      department: String(data.department ?? ''),
+      semester: String(data.semester ?? ''),
+      year: String(data.year ?? ''),
+      batch: String(data.batch ?? ''),
+      termType: String(data.termType ?? ''),
+      updatedAt:
+        data.updatedAt && typeof data.updatedAt.toDate === 'function'
+          ? (data.updatedAt.toDate() as Date)
+          : null,
+    };
+    adminProfileCache.set(userId, profile);
+    return profile;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Admin-only: fetches all students enrolled in a given course along with their academic profiles.
+ * Enforced by Firestore security rules (verified admin email only).
+ */
+export async function fetchEnrolledStudentsForCourse(
+  courseCode: string,
+  options?: { forceRefresh?: boolean },
+): Promise<EnrolledStudentRecord[]> {
+  if (!COURSE_CODE_PATTERN.test(courseCode)) {
+    throw new Error('Invalid course code.');
+  }
+  const forceRefresh = Boolean(options?.forceRefresh);
+  const q = query(
+    collection(db, ENROLLMENTS_COLLECTION),
+    where('courseCode', '==', courseCode),
+    limit(500),
+  );
+
+  try {
+    const snapshot = await getDocs(q);
+    const rows: { userId: string; courseCode: string; enrolledAt: Date | null }[] = [];
+    snapshot.forEach((docSnap) => {
+      const data = docSnap.data();
+      const userId = typeof data.userId === 'string' ? data.userId : '';
+      if (!userId) return;
+      const enrolledAt =
+        data.enrolledAt && typeof data.enrolledAt.toDate === 'function'
+          ? (data.enrolledAt.toDate() as Date)
+          : null;
+      rows.push({
+        userId,
+        courseCode: typeof data.courseCode === 'string' ? data.courseCode : courseCode,
+        enrolledAt,
+      });
+    });
+
+    const uniqueUserIds = Array.from(new Set(rows.map((r) => r.userId)));
+    const profileResults = new Map<string, StudentProfile | null>();
+
+    // Fetch profiles in small concurrent batches to avoid spikes
+    const batchSize = 15;
+    for (let i = 0; i < uniqueUserIds.length; i += batchSize) {
+      const chunk = uniqueUserIds.slice(i, i + batchSize);
+      const settled = await Promise.all(
+        chunk.map(async (uid) => ({
+          uid,
+          profile: await fetchProfileCached(uid, forceRefresh),
+        })),
+      );
+      for (const item of settled) {
+        profileResults.set(item.uid, item.profile);
+      }
+    }
+
+    const combined: EnrolledStudentRecord[] = rows.map((row) => ({
+      ...row,
+      profile: profileResults.get(row.userId) ?? null,
+    }));
+
+    combined.sort((a, b) => {
+      const timeA = a.enrolledAt ? a.enrolledAt.getTime() : 0;
+      const timeB = b.enrolledAt ? b.enrolledAt.getTime() : 0;
+      return timeB - timeA;
+    });
+
+    return combined;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, ENROLLMENTS_COLLECTION);
+  }
+}
+
+/**
+ * Admin-only: looks up linked student profiles by register number and returns all their enrollments.
+ * Enforced by Firestore security rules (verified admin email only).
+ */
+export async function fetchStudentEnrollmentsByRegn(
+  rawRegnNo: string,
+): Promise<AdminStudentLookupResult[]> {
+  const trimmed = rawRegnNo.trim().slice(0, MAX_ROLL_NUMBER_LEN);
+  const upper = trimmed.toUpperCase();
+  if (!trimmed) {
+    return [];
+  }
+
+  try {
+    const queries = [
+      query(
+        collection(db, STUDENT_PROFILES_COLLECTION),
+        where('rollNumber', '==', upper),
+        limit(10),
+      ),
+    ];
+    if (trimmed !== upper) {
+      queries.push(
+        query(
+          collection(db, STUDENT_PROFILES_COLLECTION),
+          where('rollNumber', '==', trimmed),
+          limit(10),
+        ),
+      );
+    }
+
+    const snapshots = await Promise.all(queries.map((q) => getDocs(q)));
+    const profileMap = new Map<string, StudentProfile>();
+
+    for (const snap of snapshots) {
+      snap.forEach((docSnap) => {
+        const data = docSnap.data();
+        const userId = typeof data.userId === 'string' ? data.userId : docSnap.id;
+        if (!userId || profileMap.has(userId)) return;
+        const profile: StudentProfile = {
+          userId,
+          rollNumber: String(data.rollNumber ?? ''),
+          studentName: String(data.studentName ?? ''),
+          department: String(data.department ?? ''),
+          semester: String(data.semester ?? ''),
+          year: String(data.year ?? ''),
+          batch: String(data.batch ?? ''),
+          termType: String(data.termType ?? ''),
+          updatedAt:
+            data.updatedAt && typeof data.updatedAt.toDate === 'function'
+              ? (data.updatedAt.toDate() as Date)
+              : null,
+        };
+        profileMap.set(userId, profile);
+        adminProfileCache.set(userId, profile);
+      });
+    }
+
+    const profiles = Array.from(profileMap.values());
+    if (profiles.length === 0) {
+      return [];
+    }
+
+    const results = await Promise.all(
+      profiles.map(async (profile) => {
+        const enrQuery = query(
+          collection(db, ENROLLMENTS_COLLECTION),
+          where('userId', '==', profile.userId),
+          limit(500),
+        );
+        const enrSnap = await getDocs(enrQuery);
+        const enrollments: Enrollment[] = [];
+        enrSnap.forEach((docSnap) => {
+          const data = docSnap.data();
+          const courseCode = typeof data.courseCode === 'string' ? data.courseCode : '';
+          if (!courseCode) return;
+          const enrolledAt =
+            data.enrolledAt && typeof data.enrolledAt.toDate === 'function'
+              ? (data.enrolledAt.toDate() as Date)
+              : null;
+          enrollments.push({
+            id: docSnap.id,
+            userId: String(data.userId ?? profile.userId),
+            courseCode,
+            courseName: String(data.courseName ?? ''),
+            category: String(data.category ?? ''),
+            credits: typeof data.credits === 'number' ? data.credits : 0,
+            enrolledAt,
+          });
+        });
+        enrollments.sort((a, b) => a.courseCode.localeCompare(b.courseCode));
+        return { profile, enrollments };
+      }),
+    );
+
+    return results;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, STUDENT_PROFILES_COLLECTION);
   }
 }

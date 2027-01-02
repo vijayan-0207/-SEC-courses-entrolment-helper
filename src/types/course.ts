@@ -11,6 +11,10 @@ export type CourseCategory =
 
 export type CourseTrack = 'SBC' | 'FC';
 
+export type CurriculumDept = 'CSE' | 'CSE(CS)';
+
+export type CreditSource = 'CSE' | 'CSE(CS)' | 'BOTH';
+
 export interface Course {
   code: string;
   name: string;
@@ -19,6 +23,8 @@ export interface Course {
   req: string;
   track?: CourseTrack;
   creditsKnown?: boolean;
+  creditSource?: CreditSource;
+  deptCategory?: Partial<Record<CurriculumDept, CourseCategory>>;
 }
 
 export interface CourseStat {
@@ -47,6 +53,18 @@ export interface StudentProfile {
   batch: string;
   termType: string;
   updatedAt?: Date | null;
+}
+
+export interface EnrolledStudentRecord {
+  userId: string;
+  courseCode: string;
+  enrolledAt: Date | null;
+  profile: StudentProfile | null;
+}
+
+export interface AdminStudentLookupResult {
+  profile: StudentProfile;
+  enrollments: Enrollment[];
 }
 
 export type ViewTab = 'catalog' | 'enrolled' | 'popular';

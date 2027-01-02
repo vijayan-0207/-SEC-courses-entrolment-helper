@@ -17,6 +17,7 @@ import type {
   Course,
   CourseCategory,
   CourseStat,
+  CurriculumDept,
   Enrollment,
   StudentProfile,
 } from '../types/course';
@@ -25,6 +26,7 @@ import {
   CATEGORY_BAR_COLORS,
   CATEGORY_TEXT_COLORS,
   formatCategory,
+  getCourseCategoryForDept,
 } from '../data/courses';
 import {
   saveStudentProfile,
@@ -38,6 +40,7 @@ import { SBC_FC_MAP, TRACK_TEXT_COLORS } from '../data/sbcFc';
 
 interface MyCoursesViewProps {
   user: User | null;
+  curriculumDept: CurriculumDept;
   enrollments: Enrollment[];
   statsMap: Record<string, CourseStat>;
   mutatingCodes: Set<string>;
@@ -54,6 +57,7 @@ interface MyCoursesViewProps {
 
 export function MyCoursesView({
   user,
+  curriculumDept,
   enrollments,
   statsMap,
   mutatingCodes,
@@ -110,22 +114,31 @@ export function MyCoursesView({
   );
 
   const totalCredits = useMemo(
-    () => activeEnrollments.reduce((sum, item) => sum + item.credits, 0),
+    () =>
+      activeEnrollments.reduce((sum, item) => {
+        const course = COURSE_MAP.get(item.courseCode);
+        if (!course || course.creditsKnown === false) return sum;
+        return sum + course.credits;
+      }, 0),
     [activeEnrollments],
   );
 
   const categoryBreakdown = useMemo(() => {
     const map = new Map<CourseCategory, { count: number; credits: number }>();
     for (const item of activeEnrollments) {
-      const cat = item.category as CourseCategory;
+      const course = COURSE_MAP.get(item.courseCode);
+      const cat = course
+        ? getCourseCategoryForDept(course, curriculumDept)
+        : (item.category as CourseCategory);
+      const cr = course && course.creditsKnown !== false ? course.credits : 0;
       const existing = map.get(cat) ?? { count: 0, credits: 0 };
       map.set(cat, {
         count: existing.count + 1,
-        credits: existing.credits + item.credits,
+        credits: existing.credits + cr,
       });
     }
     return Array.from(map.entries()).sort((a, b) => b[1].credits - a[1].credits);
-  }, [activeEnrollments]);
+  }, [activeEnrollments, curriculumDept]);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -158,6 +171,7 @@ export function MyCoursesView({
       enrollments: sortedEnrollments,
       statsMap,
       studentProfile,
+      curriculumDept,
       fallbackDisplayName: user?.displayName ?? undefined,
     });
   };
@@ -168,13 +182,18 @@ export function MyCoursesView({
       const str = String(val).replace(/"/g, '""');
       return `"${str}"`;
     };
-    const rows = sortedEnrollments.map((item) => [
-      escapeCell(item.courseCode),
-      escapeCell(item.courseName),
-      escapeCell(item.category),
-      item.credits,
-      statsMap[item.courseCode]?.enrolledCount ?? 0,
-    ]);
+    const rows = sortedEnrollments.map((item) => {
+      const course = COURSE_MAP.get(item.courseCode);
+      const cat = course ? getCourseCategoryForDept(course, curriculumDept) : item.category;
+      const credits = course && course.creditsKnown !== false ? course.credits : '';
+      return [
+        escapeCell(item.courseCode),
+        escapeCell(course?.name ?? item.courseName),
+        escapeCell(course ? cat : 'Removed'),
+        credits,
+        statsMap[item.courseCode]?.enrolledCount ?? 0,
+      ];
+    });
     const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -348,7 +367,13 @@ export function MyCoursesView({
                     const track = isRemoved ? undefined : SBC_FC_MAP.get(item.courseCode);
                     const count = statsMap[item.courseCode]?.enrolledCount ?? 0;
                     const busy = mutatingCodes.has(item.courseCode);
-                    const cat = item.category as CourseCategory;
+                    const cat = catalogCourse
+                      ? getCourseCategoryForDept(catalogCourse, curriculumDept)
+                      : (item.category as CourseCategory);
+                    const displayCredits =
+                      catalogCourse && catalogCourse.creditsKnown !== false
+                        ? catalogCourse.credits
+                        : item.credits;
                     return (
                       <tr
                         key={item.id}
@@ -400,7 +425,7 @@ export function MyCoursesView({
                           )}
                         </td>
                         <td className="py-3 px-4 text-right font-mono tabular-nums font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap">
-                          {isRemoved || catalogCourse?.creditsKnown === false ? '—' : item.credits}
+                          {isRemoved || catalogCourse?.creditsKnown === false ? '—' : displayCredits}
                         </td>
                         <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-600 dark:text-slate-300 whitespace-nowrap">
                           {count}

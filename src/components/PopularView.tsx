@@ -1,10 +1,17 @@
 import { useMemo, useState } from 'react';
 import { Check, Plus, Loader2, Users } from 'lucide-react';
-import type { Course, CourseStat, Enrollment } from '../types/course';
-import { COURSES, COURSE_MAP, CATEGORY_TEXT_COLORS, formatCategory } from '../data/courses';
+import type { Course, CourseStat, CurriculumDept, Enrollment } from '../types/course';
+import {
+  COURSES,
+  COURSE_MAP,
+  CATEGORY_TEXT_COLORS,
+  formatCategory,
+  getCourseCategoryForDept,
+} from '../data/courses';
 import { TRACK_TEXT_COLORS } from '../data/sbcFc';
 
 interface PopularViewProps {
+  curriculumDept: CurriculumDept;
   statsMap: Record<string, CourseStat>;
   userEnrollments: Record<string, Enrollment>;
   mutatingCodes: Set<string>;
@@ -14,6 +21,7 @@ interface PopularViewProps {
 }
 
 export function PopularView({
+  curriculumDept,
   statsMap,
   userEnrollments,
   mutatingCodes,
@@ -169,8 +177,10 @@ export function PopularView({
                         <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                           ·
                         </span>
-                        <span className={`font-medium ${CATEGORY_TEXT_COLORS[course.category]}`}>
-                          {formatCategory(course.category)}
+                        <span className={`font-medium ${CATEGORY_TEXT_COLORS[getCourseCategoryForDept(course, curriculumDept)]}`}>
+                          {course.creditsKnown === false
+                            ? '—'
+                            : formatCategory(getCourseCategoryForDept(course, curriculumDept))}
                         </span>
                         <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                           ·
